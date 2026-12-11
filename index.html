@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroMap — Smart Virtual Airport Navigation</title>
+  <style>
+    :root {
+      --bg-page: #edf0ed;
+      --surface: #ffffff;
+      --surface-soft: #f6f8f6;
+      --pine-dark: #0a2e27;
+      --pine-mid: #10493e;
+      --emerald: #059669;
+      --mint: #34d399;
+      --amber: #d97706;
+      --amber-light: #f59e0b;
+      --red: #dc2626;
+      --charcoal: #1b201e;
+      --text-main: #171c1a;
+      --text-muted: #5f6864;
+      --border: #dce2de;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    svg { display: block; flex-shrink: 0; }
+
+    .landing-screen {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #124b40 0%, #07221d 55%, #121716 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .landing-screen.hidden { display: none; }
+
+    .landing-topbar {
+      width: 100%; max-width: 1080px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; z-index: 2;
+    }
+    .landing-center {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 0; z-index: 2;
+    }
+    .landing-card {
+      width: 100%; max-width: 520px; background: rgba(255, 255, 255, 0.98);
+      color: var(--text-main); border-radius: 28px; padding: 34px 30px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    }
+    .landing-badge {
+      display: inline-flex; align-items: center; gap: 7px; background: #ecfdf5;
+      color: var(--pine-dark); border: 1px solid #a7f3d0; padding: 6px 13px;
+      border-radius: 999px; font-size: 12px; font-weight: 800; margin-bottom: 14px;
+    }
+    .landing-title { font-size: 28px; font-weight: 900; color: var(--pine-dark); line-height: 1.2; margin-bottom: 10px; }
+    .landing-desc { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
+    .landing-label {
+      display: block; font-size: 12.5px; font-weight: 800; color: var(--pine-dark);
+      margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .landing-input-row { display: flex; gap: 10px; margin-bottom: 10px; }
+    .landing-input-row input {
+      flex: 1; border: 2px solid var(--border); background: var(--surface-soft);
+      border-radius: 16px; padding: 14px 16px; font-size: 16px; font-weight: 800;
+      text-transform: uppercase; color: var(--text-main); outline: none; transition: 0.2s;
+    }
+    .landing-input-row input:focus { border-color: var(--emerald); background: #ffffff; }
+    .landing-btn {
+      background: var(--pine-dark); color: #ffffff; border: none; border-radius: 16px;
+      padding: 14px 22px; font-size: 14.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; white-space: nowrap;
+    }
+    .landing-btn:hover { background: var(--emerald); }
+    .landing-error {
+      background: #fef2f2; border: 1px solid #fecaca; color: var(--red);
+      padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      margin-bottom: 12px; display: none;
+    }
+    .landing-error.show { display: block; }
+    .landing-hint { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 22px; }
+    .landing-features {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      padding-top: 18px; border-top: 1px solid var(--border);
+    }
+    .lf-item {
+      background: var(--surface-soft); border-radius: 14px; padding: 11px 10px;
+      text-align: center; font-size: 11.5px; font-weight: 700; color: var(--pine-dark);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+
+    .main-app { display: none; flex-direction: column; min-height: 100vh; }
+    .main-app.active { display: flex; }
+
+    .navbar {
+      background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      flex-wrap: wrap; position: sticky; top: 0; z-index: 30;
+    }
+    .brand-group { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--pine-dark), var(--emerald));
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 14px rgba(10, 46, 39, 0.22);
+    }
+    .brand-title { font-size: 18px; font-weight: 800; color: var(--pine-dark); line-height: 1.1; }
+    .brand-tag { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+    .nav-tabs {
+      display: flex; background: var(--surface-soft); border: 1px solid var(--border);
+      padding: 4px; border-radius: 14px; gap: 4px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      padding: 8px 15px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; gap: 7px; transition: 0.2s;
+    }
+    .tab-btn:hover { color: var(--pine-dark); }
+    .tab-btn.active { background: var(--pine-dark); color: #ffffff; box-shadow: 0 3px 10px rgba(10, 46, 39, 0.2); }
+
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .live-cd-pill {
+      background: #ecfdf5; border: 1px solid #a7f3d0; color: var(--pine-dark);
+      padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .lang-btn, .change-flight-btn {
+      background: var(--surface-soft); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 10px; font-weight: 700; font-size: 12.5px;
+      cursor: pointer; color: var(--pine-dark); transition: 0.2s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .lang-btn:hover, .change-flight-btn:hover { background: var(--pine-dark); color: #fff; }
+
+    .workspace { width: 100%; max-width: 1260px; margin: 0 auto; padding: 20px; flex: 1; display: flex; flex-direction: column; }
+    .view-section { display: none; width: 100%; animation: fadeIn 0.22s ease; }
+    .view-section.active { display: block; }
+    #view-map.active { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: stretch; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .bento-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; align-items: start; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 20px; box-shadow: 0 4px 16px rgba(17, 24, 21, 0.04);
+    }
+    .btn-primary {
+      background: var(--pine-dark); color: #fff; border: none; border-radius: 14px;
+      padding: 12px 22px; font-weight: 700; font-size: 14px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+    }
+    .btn-primary:hover { background: var(--emerald); }
+
+    .boarding-pass { border: 1px solid var(--border); border-radius: 22px; overflow: hidden; background: #fff; }
+    .bp-top {
+      background: linear-gradient(135deg, var(--pine-dark), var(--pine-mid));
+      color: #fff; padding: 20px 22px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .bp-status {
+      background: rgba(52, 211, 153, 0.2); border: 1px solid var(--mint);
+      color: var(--mint); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    }
+    .bp-route { padding: 22px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed var(--border); }
+    .bp-code { font-size: 34px; font-weight: 900; color: var(--pine-dark); }
+    .bp-city { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .bp-mid { flex: 1; padding: 0 18px; text-align: center; }
+    .bp-line { border-top: 2px dotted #cbd5e1; position: relative; margin: 10px 0 6px; }
+    .bp-plane { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: #fff; padding: 0 8px; color: var(--emerald); }
+    .bp-details { padding: 20px 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; background: var(--surface-soft); }
+    .bp-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+    .bp-val { font-size: 17px; font-weight: 800; color: var(--text-main); margin-top: 3px; }
+    .bp-val.gate-accent { color: var(--emerald); font-size: 20px; }
+    .bp-footer { padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; background: #fff; border-top: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+
+    .side-stack { display: flex; flex-direction: column; gap: 16px; }
+    .cd-widget {
+      background: linear-gradient(145deg, #0b3c32, #072922); color: #fff;
+      border-radius: 22px; padding: 20px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .cd-big { font-size: 36px; font-weight: 900; color: var(--mint); line-height: 1.1; margin-top: 4px; }
+    .quick-stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .mini-stat { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+
+    .map-panel {
+      background: var(--charcoal); border-radius: 24px; overflow: hidden;
+      border: 1px solid #2d3532; display: flex; flex-direction: column;
+      min-height: 580px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+    }
+    .map-header {
+      background: #141817; color: #fff; padding: 12px 18px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #2b3330; flex-wrap: wrap; gap: 8px;
+    }
+    .map-viewport { flex: 1; min-height: 460px; position: relative; overflow: hidden; background: #121615; direction: ltr; touch-action: none; }
+    #airportCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #airportCanvas:active { cursor: grabbing; }
+
+    .loc-chip {
+      position: absolute; top: 14px; left: 14px; background: rgba(20, 25, 24, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.45); color: #e4eae7;
+      padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      z-index: 10; display: flex; align-items: center; gap: 8px; pointer-events: none;
+    }
+    .pulse-dot { width: 8px; height: 8px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25); }
+
+    .map-legend {
+      position: absolute; top: 14px; right: 64px; background: rgba(20, 25, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px;
+      padding: 7px 12px; display: flex; gap: 12px; font-size: 11px; color: #cbd5e1;
+      z-index: 10; pointer-events: none;
+    }
+    .leg-item { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+    .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    .map-controls { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 7px; z-index: 12; }
+    .map-ctrl-btn {
+      width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.95); color: var(--text-main); font-weight: 800; font-size: 12.5px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .map-ctrl-btn.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+    .map-fac-card {
+      position: absolute; left: 14px; bottom: 14px; max-width: 340px;
+      background: rgba(20, 25, 24, 0.94); border: 1px solid rgba(52, 211, 153, 0.5);
+      border-radius: 16px; padding: 11px 14px; color: #f8fafc;
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      z-index: 14; backdrop-filter: blur(8px);
+    }
+    .map-fac-card.show { display: flex; }
+
+    .map-sidebar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 4px 16px rgba(17, 24, 21, 0.04);
+    }
+    .route-card { border: 1.5px solid var(--border); border-radius: 16px; padding: 13px; cursor: pointer; transition: 0.2s; }
+    .route-card.selected { border-color: var(--pine-dark); background: #f0fdf4; }
+    .crowd-bar { height: 6px; border-radius: 99px; background: #e5e7eb; overflow: hidden; margin: 8px 0 5px; }
+    .crowd-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+
+    .crowd-alert-overlay {
+      position: fixed; inset: 0; background: rgba(16, 19, 18, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+    }
+    .crowd-alert-overlay.show { display: flex; }
+    .alert-modal {
+      background: #fff; border-radius: 22px; padding: 24px; width: 100%; max-width: 400px;
+      border-top: 6px solid var(--red); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .alert-title { color: var(--red); font-size: 17px; font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .alert-desc { font-size: 14px; color: var(--text-main); line-height: 1.55; margin-bottom: 10px; }
+    .auto-timer { font-size: 12.5px; font-weight: 800; color: var(--amber); margin-bottom: 16px; }
+    .alert-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-switch { background: var(--emerald); color: #fff; border: none; padding: 12px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+    .btn-keep { background: #e5e7eb; color: var(--text-main); border: none; padding: 12px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+
+    .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill {
+      border: 1px solid var(--border); background: #fff; padding: 8px 15px;
+      border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--text-main);
+    }
+    .pill.active { background: var(--pine-dark); color: #fff; border-color: var(--pine-dark); }
+
+    .facilities-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .facility-card {
+      background: #fff; border-radius: 18px; padding: 14px 16px; border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s;
+    }
+    .facility-card:hover { border-color: var(--emerald); transform: translateY(-2px); }
+    .fac-left { display: flex; align-items: center; gap: 12px; }
+    .fac-icon {
+      width: 42px; height: 42px; border-radius: 12px; background: #ecfdf5; color: var(--pine-dark);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .checklist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+    .check-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 15px; border: 1.5px solid var(--border); border-radius: 16px; cursor: pointer; background: #fff;
+    }
+    .check-item.done { background: #ecfdf5; border-color: #6ee7b7; }
+    .check-box {
+      width: 24px; height: 24px; border-radius: 7px; border: 2px solid #cbd5e1;
+      display: flex; align-items: center; justify-content: center; color: #fff;
+    }
+    .check-item.done .check-box { background: var(--emerald); border-color: var(--emerald); }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: var(--charcoal); color: #fff; border: 1px solid var(--mint);
+      padding: 11px 20px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      display: none; z-index: 120; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .toast.show { display: block; }
+
+    @media (max-width: 900px) {
+      .bento-grid { grid-template-columns: 1fr; }
+      #view-map.active { grid-template-columns: 1fr; }
+      .map-panel { min-height: 440px; }
+      .map-viewport { min-height: 360px; }
+      .map-legend { display: none; }
+      .navbar { padding: 10px 14px; }
+      .landing-input-row { flex-direction: column; }
+      .landing-features { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة البداية -->
+  <section class="landing-screen" id="landingScreen">
+    <div class="landing-topbar">
+      <div class="brand-group">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:19px; font-weight:900; color:#fff;">AeroMap</div>
+          <div style="font-size:11.5px; color:#a7c4bd; font-weight:600;" data-i18n="brandSub">SkyTech Smart Terminal</div>
+        </div>
+      </div>
+
+      <button class="lang-btn" id="landingLangBtn" onclick="toggleLanguage()">العربية</button>
+    </div>
+
+    <div class="landing-center">
+      <div class="landing-card">
+        <div class="landing-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span data-i18n="landingBadge">Smart Virtual Airport Navigation</span>
+        </div>
+
+        <h1 class="landing-title" data-i18n="landingTitle">Find Your Gate With Ease</h1>
+        <p class="landing-desc" data-i18n="landingDesc">
+          Enter your flight number to view your boarding pass details, explore the 3D terminal map, and avoid congested walkways.
+        </p>
+
+        <label class="landing-label" for="landingFlightInput" data-i18n="landingInputLbl">Flight Number</label>
+        <div class="landing-input-row">
+          <input type="text" id="landingFlightInput" placeholder="e.g. SV123" autocomplete="off" />
+          <button class="landing-btn" onclick="searchFromLanding()">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span data-i18n="landingSearchBtn">Find Flight</span>
+          </button>
+        </div>
+
+        <div class="landing-error" id="landingError">Flight not found. Please check your flight number.</div>
+        <div class="landing-hint" data-i18n="landingHint">Available demo flight: SV123</div>
+
+        <div class="landing-features">
+          <div class="lf-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+            <span data-i18n="landingFeat1">3D Terminal Map</span>
+          </div>
+          <div class="lf-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+            <span data-i18n="landingFeat2">Smart Crowd Alerts</span>
+          </div>
+          <div class="lf-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a2e27" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+            <span data-i18n="landingFeat3">Airport Services</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- التطبيق الرئيسي -->
+  <div class="main-app" id="mainApp">
+    <header class="navbar">
+      <div class="brand-group">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">AeroMap</div>
+          <div class="brand-tag" data-i18n="brandSub">SkyTech Smart Terminal</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="tab-btn active" id="tab-home" onclick="switchTab('home')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span data-i18n="tabHome">Overview</span>
+        </button>
+        <button class="tab-btn" id="tab-map" onclick="switchTab('map')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span data-i18n="tabMap">3D Terminal Map</span>
+        </button>
+        <button class="tab-btn" id="tab-services" onclick="switchTab('services')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+          <span data-i18n="tabFac">Services</span>
+        </button>
+        <button class="tab-btn" id="tab-checklist" onclick="switchTab('checklist')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span data-i18n="tabCheck">Checklist</span>
+        </button>
+      </nav>
+
+      <div class="nav-right">
+        <div class="live-cd-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/></svg>
+          <span id="navCountdown">--:--</span>
+        </div>
+        <button class="change-flight-btn" onclick="backToLanding()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span data-i18n="changeFlightBtn">Change Flight</span>
+        </button>
+        <button class="lang-btn" id="langToggleBtn" onclick="toggleLanguage()">العربية</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+
+      <!-- 1. تفاصيل الرحلة -->
+      <section class="view-section active" id="view-home">
+        <div class="bento-grid">
+          <div class="card">
+            <div class="boarding-pass">
+              <div class="bp-top">
+                <div>
+                  <div style="font-size:11px; color:#a7c4bd; font-weight:700;" data-i18n="boardingPassLbl">DIGITAL BOARDING PASS</div>
+                  <div style="font-size:20px; font-weight:900; margin-top:2px;" id="bpFlightTitle">--</div>
+                </div>
+                <div class="bp-status" id="bpStatus">--</div>
+              </div>
+
+              <div class="bp-route">
+                <div>
+                  <div class="bp-code" id="fFromCode">--</div>
+                  <div class="bp-city" id="fFromCity">--</div>
+                </div>
+                <div class="bp-mid">
+                  <div class="bp-line">
+                    <span class="bp-plane">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                      </svg>
+                    </span>
+                  </div>
+                  <div style="font-size:12px; color:var(--text-muted); font-weight:700;" id="fDuration">--</div>
+                </div>
+                <div style="text-align: end;">
+                  <div class="bp-code" id="fToCode">--</div>
+                  <div class="bp-city" id="fToCity">--</div>
+                </div>
+              </div>
+
+              <div class="bp-details">
+                <div><div class="bp-lbl" data-i18n="terminal">Terminal</div><div class="bp-val" id="fTerminal">-</div></div>
+                <div><div class="bp-lbl" data-i18n="gate">Gate</div><div class="bp-val gate-accent" id="fGate">-</div></div>
+                <div><div class="bp-lbl" data-i18n="seat">Seat</div><div class="bp-val" id="fSeat">-</div></div>
+                <div><div class="bp-lbl" data-i18n="boarding">Boarding</div><div class="bp-val" id="fBoarding">-</div></div>
+                <div><div class="bp-lbl" data-i18n="departs">Departure</div><div class="bp-val" id="fDeparts">-</div></div>
+                <div><div class="bp-lbl" data-i18n="airline">Airline</div><div class="bp-val" id="fAirline">-</div></div>
+              </div>
+
+              <div class="bp-footer">
+                <svg width="130" height="28" viewBox="0 0 130 28" fill="#171c1a">
+                  <rect x="0" y="2" width="3" height="24"/><rect x="5" y="2" width="1" height="24"/>
+                  <rect x="9" y="2" width="4" height="24"/><rect x="16" y="2" width="2" height="24"/>
+                  <rect x="21" y="2" width="5" height="24"/><rect x="29" y="2" width="2" height="24"/>
+                  <rect x="34" y="2" width="3" height="24"/><rect x="40" y="2" width="1" height="24"/>
+                  <rect x="44" y="2" width="4" height="24"/><rect x="52" y="2" width="2" height="24"/>
+                  <rect x="57" y="2" width="3" height="24"/><rect x="64" y="2" width="5" height="24"/>
+                  <rect x="72" y="2" width="2" height="24"/><rect x="77" y="2" width="4" height="24"/>
+                  <rect x="84" y="2" width="1" height="24"/><rect x="88" y="2" width="3" height="24"/>
+                  <rect x="94" y="2" width="5" height="24"/><rect x="102" y="2" width="2" height="24"/>
+                  <rect x="108" y="2" width="4" height="24"/><rect x="115" y="2" width="2" height="24"/>
+                  <rect x="120" y="2" width="3" height="24"/><rect x="126" y="2" width="2" height="24"/>
+                </svg>
+                <button class="btn-primary" onclick="switchTab('map')">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                  <span id="navBtnText">Open 3D Terminal Map</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="side-stack">
+            <div class="cd-widget">
+              <div>
+                <div style="font-size:12px; color:#a7c4bd; font-weight:700;" data-i18n="boardingIn">Boarding Countdown</div>
+                <div class="cd-big" id="homeCountdown">--:--</div>
+                <div style="font-size:12px; color:#cbd5e1; margin-top:4px;" id="cdGateLabel">--</div>
+              </div>
+              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8">
+                <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>
+              </svg>
+            </div>
+
+            <div class="card">
+              <h3 style="font-size:15px; font-weight:800; margin-bottom:10px;" data-i18n="smartSummaryTitle">Terminal & Route Readiness</h3>
+              <div class="quick-stat-row">
+                <div class="mini-stat">
+                  <div style="font-size:11px; color:var(--text-muted); font-weight:700;" data-i18n="estWalk">Est. Walk</div>
+                  <div style="font-size:20px; font-weight:800; color:var(--pine-dark); margin-top:3px;">6 min</div>
+                  <div style="font-size:11px; color:var(--emerald); font-weight:700;">430 m</div>
+                </div>
+                <div class="mini-stat">
+                  <div style="font-size:11px; color:var(--text-muted); font-weight:700;" data-i18n="chkQuick">Checklist</div>
+                  <div style="font-size:20px; font-weight:800; color:var(--pine-dark); margin-top:3px;" id="homeChkPct">0%</div>
+                  <div style="font-size:11px; color:var(--amber); font-weight:700; cursor:pointer;" onclick="switchTab('checklist')" data-i18n="manageChk">Update items →</div>
+                </div>
+              </div>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-top:12px; line-height:1.5;" data-i18n="tipText">
+                AeroMap monitors virtual corridor congestion in real time and automatically suggests an alternative route if crowding exceeds 70%.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. الخريطة التفاعلية -->
+      <section class="view-section" id="view-map">
+        <div class="map-panel">
+          <div class="map-header">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="background:rgba(52,211,153,0.16); color:var(--mint); padding:4px 10px; border-radius:8px;" id="mapFlightLabel">--</span>
+              <span id="mapGateLabel">--</span>
+            </div>
+            <button onclick="resetNavigation()" style="background:rgba(255,255,255,0.1); border:none; color:#fff; padding:6px 12px; border-radius:9px; cursor:pointer; font-size:12px; font-weight:700; display:flex; align-items:center; gap:5px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <span data-i18n="resetBtn">Reset</span>
+            </button>
+          </div>
+
+          <div class="map-viewport" id="mapViewport">
+            <div class="loc-chip">
+              <span class="pulse-dot"></span>
+              <span>You are here • Security Checkpoint B • ±1.8 m</span>
+            </div>
+
+            <div class="map-legend">
+              <div class="leg-item"><span class="leg-dot" style="background:#f59e0b;"></span> Route A</div>
+              <div class="leg-item"><span class="leg-dot" style="background:#10b981;"></span> Route B</div>
+              <div class="leg-item"><span class="leg-dot" style="background:#ef4444;"></span> High Crowd</div>
+            </div>
+
+            <div class="map-controls">
+              <button class="map-ctrl-btn" onclick="resetCameraAngle()" title="Compass">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <polygon points="12,2 15,12 12,10 9,12" fill="#dc2626"/>
+                  <polygon points="12,22 15,12 12,14 9,12" fill="#64748b"/>
+                </svg>
+              </button>
+              <button class="map-ctrl-btn" onclick="zoomMap(0.14)" title="Zoom In">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <button class="map-ctrl-btn" onclick="zoomMap(-0.14)" title="Zoom Out">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg>
+              </button>
+              <button class="map-ctrl-btn active" id="btn3D" onclick="toggle3D()">3D</button>
+              <button class="map-ctrl-btn" onclick="rotateMap()" title="Rotate">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              </button>
+              <button class="map-ctrl-btn" onclick="recenterMap()" title="Center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+              </button>
+            </div>
+
+            <div class="map-fac-card" id="mapFacCard">
+              <div>
+                <div style="font-size:13.5px; font-weight:800; color:var(--mint);" id="mapFacTitle">Qahwa House</div>
+                <div style="font-size:11.5px; color:#cbd5e1;" id="mapFacSub">Duty-Free Plaza • ~160 m (3 min)</div>
+              </div>
+              <button onclick="closeMapFacCard()" style="background:rgba(255,255,255,0.14); border:none; color:#fff; width:26px; height:26px; border-radius:50%; cursor:pointer; font-weight:800;">×</button>
+            </div>
+
+            <canvas id="airportCanvas"></canvas>
+          </div>
+        </div>
+
+        <aside class="map-sidebar">
+          <div>
+            <div style="font-size:16px; font-weight:800; color:var(--pine-dark);" id="sheetTitle">Route to Gate</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" data-i18n="mapHint">Click any pin on the 3D map to inspect nearby services.</div>
+          </div>
+
+          <div class="route-card selected" id="optRouteA" onclick="selectRoute('A')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:13px;" data-i18n="routeA">Route A (Main)</strong>
+              <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">430 m</span>
+            </div>
+            <div style="font-size:22px; font-weight:900; color:var(--pine-dark); margin-top:4px;" id="routeATime">6 min</div>
+            <div style="font-size:11.5px; color:var(--text-muted);" data-i18n="viaDutyFree">via Duty-Free Plaza</div>
+            <div class="crowd-bar"><div class="crowd-fill" id="barA" style="width:48%; background:var(--amber-light);"></div></div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--amber);" id="lblCrowdA">Yellow - Moderate</div>
+          </div>
+
+          <div class="route-card" id="optRouteB" onclick="selectRoute('B')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:13px;" data-i18n="routeB">Route B (Alternative)</strong>
+              <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">580 m</span>
+            </div>
+            <div style="font-size:22px; font-weight:900; color:var(--pine-dark); margin-top:4px;">8 min</div>
+            <div style="font-size:11.5px; color:var(--text-muted);" data-i18n="viaEast">via East Walkway</div>
+            <div class="crowd-bar"><div class="crowd-fill" id="barB" style="width:24%; background:var(--emerald);"></div></div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--emerald);" id="lblCrowdB">Green - Low</div>
+          </div>
+
+          <button class="btn-primary" style="width:100%; padding:14px; margin-top:auto;" id="btnStartWalk" onclick="startWalkSimulation()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="startWalkTxt" data-i18n="startNavBtn">Start Navigation - Route A</span>
+          </button>
+        </aside>
+      </section>
+
+      <!-- 3. خدمات المطار -->
+      <section class="view-section" id="view-services">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <h2 style="font-size:20px; font-weight:800; color:var(--pine-dark);" data-i18n="facTitle">Airport Services & Facilities</h2>
+            <input type="text" id="facSearch" placeholder="Search cafe, prayer, ATM..." oninput="renderFacilities()"
+              style="border:1.5px solid var(--border); border-radius:12px; padding:9px 14px; font-size:13px; width:260px; outline:none;" />
+          </div>
+
+          <div class="filter-pills" id="facPills">
+            <button class="pill active" onclick="filterFac('all', this)" data-i18n="all">All</button>
+            <button class="pill" onclick="filterFac('restaurant', this)" data-i18n="restaurants">Restaurants</button>
+            <button class="pill" onclick="filterFac('cafe', this)" data-i18n="coffee">Coffee</button>
+            <button class="pill" onclick="filterFac('restrooms', this)" data-i18n="restrooms">Restrooms</button>
+            <button class="pill" onclick="filterFac('prayer', this)" data-i18n="prayer">Prayer</button>
+            <button class="pill" onclick="filterFac('shops', this)" data-i18n="shops">Shops</button>
+            <button class="pill" onclick="filterFac('seating', this)" data-i18n="seating">Seating</button>
+            <button class="pill" onclick="filterFac('medical', this)" data-i18n="medical">Medical</button>
+          </div>
+
+          <div class="facilities-grid" id="facilitiesList"></div>
+        </div>
+      </section>
+
+      <!-- 4. قائمة المسافر -->
+      <section class="view-section" id="view-checklist">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div>
+              <h2 style="font-size:20px; font-weight:800; color:var(--pine-dark);" data-i18n="checklistTitle">My Travel Checklist</h2>
+              <p style="font-size:13px; color:var(--text-muted);" data-i18n="checklistDesc">Verify your travel documents and essentials before boarding.</p>
+            </div>
+            <div style="font-size:24px; font-weight:900; color:var(--emerald);" id="chkProgressText">0%</div>
+          </div>
+
+          <div style="height:10px; background:#e5e7eb; border-radius:99px; overflow:hidden;">
+            <div id="chkProgressBar" style="height:100%; background:var(--emerald); width:0%; transition:width 0.3s;"></div>
+          </div>
+
+          <div class="checklist-grid" id="checklistItems"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- نافذة تنبيه الازدحام -->
+  <div class="crowd-alert-overlay" id="crowdAlertModal">
+    <div class="alert-modal">
+      <div class="alert-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span data-i18n="alertTitle">Crowd Alert</span>
+      </div>
+      <div class="alert-desc" id="alertDescText">High congestion detected ahead (92%). An alternative route is available.</div>
+      <div class="auto-timer" id="autoSwitchText">Auto-switching in 2s...</div>
+      <div class="alert-actions">
+        <button class="btn-switch" onclick="confirmSwitchRoute()" data-i18n="switchNow">Switch Now</button>
+        <button class="btn-keep" onclick="keepCurrentRoute()" data-i18n="keepRoute">Keep Route</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+<script>
+  let lang = "en";
+  let flightLoaded = false;
+  let currentFlight = {
+    airline: "Saudia", from: "Riyadh", to: "Jeddah", from_code: "RUH", to_code: "JED",
+    terminal: "5", gate: "26", boarding: "7:30 PM", departure: "8:05 PM", seat: "14A",
+    status: "On Time", duration: "1h 45m", countdown_sec: 1899
+  };
+  let localChecklist = { "Passport": false, "Boarding Pass": false, "ID": false, "Luggage": false };
+  let countdownSec = 0;
+  let activeRoute = "A";
+  let facFilter = "all";
+  let autoSwitchTimer = null;
+
+  const landingInput = document.getElementById("landingFlightInput");
+  landingInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") searchFromLanding();
+  });
+
+  async function searchFromLanding() {
+    const num = landingInput.value.trim().toUpperCase();
+    const errBox = document.getElementById("landingError");
+    errBox.classList.remove("show");
+
+    if (!num) {
+      errBox.textContent = lang === "ar" ? "الرجاء إدخال رقم الرحلة أولاً." : "Please enter a flight number first.";
+      errBox.classList.add("show");
+      return;
+    }
+
+    let foundFlight = null;
+    let foundNum = num;
+
+    try {
+      const res = await fetch(`/api/flight?number=${encodeURIComponent(num)}`);
+      const data = await res.json();
+      if (data.found) {
+        foundFlight = data.flight;
+        foundNum = data.number;
+      }
+    } catch (e) {
+      if (num === "SV123") foundFlight = currentFlight;
+    }
+
+    if (!foundFlight) {
+      errBox.textContent = lang === "ar"
+        ? "لم يتم العثور على الرحلة! تأكد من الرقم (مثال: SV123)."
+        : "Flight not found! Please check the number (e.g. SV123).";
+      errBox.classList.add("show");
+      return;
+    }
+
+    currentFlight = foundFlight;
+    flightLoaded = true;
+    applyFlightToUI(foundNum, currentFlight);
+    resetNavigation();
+
+    document.getElementById("landingScreen").classList.add("hidden");
+    document.getElementById("mainApp").classList.add("active");
+    switchTab("home");
+    renderFacilities();
+    loadChecklist();
+  }
+
+  function backToLanding() {
+    flightLoaded = false;
+    isWalking = false;
+    clearInterval(autoSwitchTimer);
+    document.getElementById("mainApp").classList.remove("active");
+    document.getElementById("landingScreen").classList.remove("hidden");
+    document.getElementById("landingError").classList.remove("show");
+    landingInput.value = "";
+    landingInput.focus();
+  }
+
+  function applyFlightToUI(flightNum, f) {
+    countdownSec = f.countdown_sec || 1899;
+    document.getElementById("bpFlightTitle").textContent = `${flightNum} • ${f.airline}`;
+    document.getElementById("bpStatus").textContent = f.status;
+    document.getElementById("fFromCode").textContent = f.from_code;
+    document.getElementById("fFromCity").textContent = f.from;
+    document.getElementById("fToCode").textContent = f.to_code;
+    document.getElementById("fToCity").textContent = f.to;
+    document.getElementById("fDuration").textContent = f.duration;
+    document.getElementById("fTerminal").textContent = f.terminal;
+    document.getElementById("fGate").textContent = f.gate;
+    document.getElementById("fBoarding").textContent = f.boarding;
+    document.getElementById("fDeparts").textContent = f.departure;
+    document.getElementById("fSeat").textContent = f.seat;
+    document.getElementById("fAirline").textContent = f.airline;
+
+    document.getElementById("cdGateLabel").textContent = `Gate ${f.gate} • Pier C`;
+    document.getElementById("mapFlightLabel").textContent = flightNum;
+    document.getElementById("mapGateLabel").textContent = `Gate ${f.gate} • Terminal ${f.terminal}`;
+    document.getElementById("sheetTitle").textContent = (lang === "ar" ? "الطريق إلى البوابة " : "Route to Gate ") + f.gate;
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".view-section").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(`view-${tab}`).classList.add("active");
+    document.getElementById(`tab-${tab}`).classList.add("active");
+    if (tab === "map") setTimeout(resizeMapCanvas, 15);
+  }
+
+  const canvas = document.getElementById("airportCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let is3D = true, tilt = 1.0, targetTilt = 1.0;
+  let camRot = -0.45, targetRot = -0.45;
+  let mapZoom = 1.08, panX = 0, panY = 18;
+  let isDragging = false, dragStart = { x: 0, y: 0 }, movedDist = 0;
+
+  let crowdAlertTriggered = false, showCrowdZone = false, isWalking = false;
+  let selectedFacId = null;
+  let travelerPos = { x: -20, y: 170 };
+  let pinScreenHitboxes = [];
+
+  const WORLD_PATH_A = [
+    { x: -20, y: 170 }, { x: -20, y: 105 }, { x: -12, y: 42 },
+    { x: 0, y: -38 }, { x: 26, y: -122 }, { x: 112, y: -165 }
+  ];
+  const WORLD_PATH_B = [
+    { x: -20, y: 170 }, { x: 158, y: 145 }, { x: 174, y: 20 },
+    { x: 174, y: -105 }, { x: 112, y: -165 }
+  ];
+
+  const AMBIENT_PEOPLE = [
+    { x: -135, y: 45, dx: 0.25, dy: 0.1 }, { x: 14, y: -96, dx: -0.22, dy: 0.14 },
+    { x: 170, y: -25, dx: 0, dy: 0.34 }, { x: -50, y: 92, dx: 0.2, dy: -0.15 },
+    { x: 75, y: -145, dx: -0.25, dy: 0.05 }, { x: -95, y: -135, dx: 0.2, dy: 0.1 }
+  ];
+
+  const CROWD_CLUSTER = Array.from({ length: 18 }, (_, i) => ({
+    x: -18 + (i % 6) * 7,
+    y: -30 + Math.floor(i / 6) * 8,
+    phase: i * 0.6
+  }));
+
+  const BUILDINGS = [
+    { layer: 0, x: -165, y: 132, w: 295, d: 68, h: 6, z0: 0, top: "#25312e", side: "#18211e", label: "SECURITY CHECKPOINT B", labelY: 188 },
+    { layer: 0, x: -198, y: 8, w: 105, d: 102, h: 6, z0: 0, top: "#293632", side: "#1b2421", label: "MAIN HALL", labelX: -145, labelY: 98 },
+    { layer: 0, x: 88, y: -50, w: 66, d: 96, h: 6, z0: 0, top: "#144939", side: "#0c2e24", label: "NAJD GARDEN", isGarden: true },
+    { layer: 0, x: -95, y: -190, w: 245, d: 72, h: 6, z0: 0, top: "#273430", side: "#1a2320", label: "PIER C CONCOURSE", labelX: 22, labelY: -128 },
+
+    { layer: 1, x: -132, y: 138, w: 20, d: 36, h: 12, z0: 6, top: "#3b4c46", side: "#24302c", isScanner: true },
+    { layer: 1, x: -92, y: 138, w: 20, d: 36, h: 12, z0: 6, top: "#3b4c46", side: "#24302c", isScanner: true },
+    { layer: 1, x: 26, y: 138, w: 20, d: 36, h: 12, z0: 6, top: "#3b4c46", side: "#24302c", isScanner: true },
+    { layer: 1, x: 66, y: 138, w: 20, d: 36, h: 12, z0: 6, top: "#3b4c46", side: "#24302c", isScanner: true },
+
+    { layer: 1, x: -186, y: 16, w: 46, d: 44, h: 22, z0: 6, top: "#0f766e", side: "#115e59", icon: "prayer", facId: "prayer", isMosque: true },
+    { layer: 1, x: -130, y: 18, w: 30, d: 28, h: 18, z0: 6, top: "#ef4444", side: "#991b1b", icon: "medical", facId: "medical" },
+    { layer: 1, x: -132, y: 62, w: 32, d: 24, h: 16, z0: 6, top: "#0ea5e9", side: "#0369a1", icon: "info", facId: "info" },
+    { layer: 1, x: -182, y: 70, w: 40, d: 14, h: 12, z0: 6, top: "#475569", side: "#334155" },
+
+    { layer: 1, x: -72, y: 22, w: 50, d: 44, h: 26, z0: 0, top: "#d97706", side: "#92400e", icon: "cafe", facId: "cafe" },
+    { layer: 1, x: -68, y: -48, w: 50, d: 46, h: 24, z0: 0, top: "#7c3aed", side: "#4c1d95", icon: "shops", facId: "shops" },
+    { layer: 1, x: 20, y: 20, w: 50, d: 44, h: 28, z0: 0, top: "#0284c7", side: "#075985", icon: "restrooms", facId: "restrooms" },
+    { layer: 1, x: 22, y: -48, w: 50, d: 46, h: 24, z0: 0, top: "#e11d48", side: "#881337", icon: "restaurant", facId: "restaurant" },
+    { layer: 1, x: -46, y: 74, w: 12, d: 12, h: 8, z0: 0, top: "#92400e", side: "#451a03" },
+    { layer: 1, x: -28, y: 74, w: 12, d: 12, h: 8, z0: 0, top: "#92400e", side: "#451a03" },
+
+    { layer: 1, x: -135, y: -108, w: 34, d: 30, h: 22, z0: 0, top: "#0891b2", side: "#155e75", icon: "atm", facId: "atm" },
+    { layer: 1, x: 46, y: -112, w: 48, d: 36, h: 20, z0: 0, top: "#059669", side: "#064e3b", icon: "seating", facId: "seating" },
+    { layer: 1, x: -75, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#3f4f4a", side: "#28332f" },
+    { layer: 1, x: -26, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#3f4f4a", side: "#28332f" },
+    { layer: 1, x: 24, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#3f4f4a", side: "#28332f" },
+    { layer: 1, x: 96, y: -148, w: 32, d: 11, h: 9, z0: 6, top: "#10b981", side: "#065f46" }
+  ];
+
+  function resizeMapCanvas() {
+    const vp = document.getElementById("mapViewport");
+    if (!vp) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = vp.clientWidth, h = vp.clientHeight;
+    if (w === 0 || h === 0) return;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function project(wx, wy, wz = 0) {
+    const w = canvas.clientWidth || 700, h = canvas.clientHeight || 500;
+    const cos = Math.cos(camRot), sin = Math.sin(camRot);
+    const rx = wx * cos - wy * sin, ry = wx * sin + wy * cos;
+    const yScale = 1 - 0.45 * tilt, zLift = 0.94 * tilt;
+    return {
+      x: w / 2 + panX + rx * mapZoom,
+      y: h / 2 + panY + ry * yScale * mapZoom - wz * zLift * mapZoom
+    };
+  }
+
+  function shadeColor(hex, factor) {
+    const num = parseInt(hex.replace("#", ""), 16);
+    const r = Math.max(0, Math.min(255, Math.round(((num >> 16) & 255) * factor)));
+    const g = Math.max(0, Math.min(255, Math.round(((num >> 8) & 255) * factor)));
+    const b = Math.max(0, Math.min(255, Math.round((num & 255) * factor)));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function draw3DBox(b, time) {
+    const { x, y, w, d, h, top, side } = b;
+    const z0 = b.z0 || 0;
+    const z1 = z0 + h;
+    const bPts = [project(x, y, z0), project(x + w, y, z0), project(x + w, y + d, z0), project(x, y + d, z0)];
+    const tPts = [project(x, y, z1), project(x + w, y, z1), project(x + w, y + d, z1), project(x, y + d, z1)];
+
+    if (tilt > 0.05) {
+      const faces = [];
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        faces.push({
+          pts: [bPts[i], bPts[j], tPts[j], tPts[i]],
+          avgY: (bPts[i].y + bPts[j].y) / 2,
+          col: i % 2 === 0 ? side : shadeColor(top, 0.54)
+        });
+      }
+      faces.sort((a, c) => a.avgY - c.avgY);
+      faces.forEach(f => {
+        ctx.beginPath(); ctx.moveTo(f.pts[0].x, f.pts[0].y);
+        f.pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath(); ctx.fillStyle = f.col; ctx.fill();
+        ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 1; ctx.stroke();
+      });
+    }
+
+    ctx.beginPath(); ctx.moveTo(tPts[0].x, tPts[0].y);
+    tPts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.closePath(); ctx.fillStyle = top; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1.1; ctx.stroke();
+
+    if (b.isMosque) {
+      const domePos = project(x + w / 2, y + d / 2, z1 + 2);
+      ctx.beginPath();
+      ctx.arc(domePos.x, domePos.y, 13 * mapZoom, Math.PI, 0);
+      ctx.closePath();
+      ctx.fillStyle = "#14b8a6";
+      ctx.fill();
+      ctx.strokeStyle = "#99f6e4";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    if (b.isScanner) {
+      const led = project(x + w / 2, y + d / 2, z1 + 1);
+      ctx.beginPath(); ctx.arc(led.x, led.y, 2.5 * mapZoom, 0, Math.PI * 2);
+      ctx.fillStyle = "#34d399"; ctx.fill();
+    }
+
+    if (b.isGarden) {
+      const fnt = project(x + w / 2, y + d / 2, z1 + 1);
+      const rip = (9 + Math.sin(time * 0.004) * 2) * mapZoom;
+      ctx.beginPath(); ctx.arc(fnt.x, fnt.y, 12 * mapZoom, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(56,189,248,0.22)"; ctx.fill();
+      ctx.strokeStyle = "#34d399"; ctx.lineWidth = 1.6; ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(fnt.x, fnt.y, rip * 0.65, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.stroke();
+
+      const trees = [
+        [x + 14, y + 16], [x + 52, y + 16], [x + 14, y + 48], [x + 52, y + 48],
+        [x + 14, y + 80], [x + 52, y + 80], [x + 33, y + 14], [x + 33, y + 82]
+      ];
+      trees.forEach(([tx, ty]) => {
+        const base = project(tx, ty, z1), crown = project(tx, ty, z1 + 12);
+        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.4 * mapZoom;
+        ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(crown.x, crown.y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(crown.x, crown.y, 6.5 * mapZoom, 0, Math.PI * 2);
+        ctx.fillStyle = "#10b981"; ctx.fill();
+        ctx.beginPath(); ctx.arc(crown.x - 1.2 * mapZoom, crown.y - 1.8 * mapZoom, 3.2 * mapZoom, 0, Math.PI * 2);
+        ctx.fillStyle = "#6ee7b7"; ctx.fill();
+      });
+    }
+
+    if (b.label) {
+      const lx = b.labelX !== undefined ? b.labelX : x + w / 2;
+      const ly = b.labelY !== undefined ? b.labelY : y + d / 2;
+      const lblPos = project(lx, ly, z1 + 1);
+      ctx.fillStyle = "rgba(226,232,240,0.68)";
+      ctx.font = `700 ${Math.max(8, Math.round(9 * mapZoom))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(b.label, lblPos.x, lblPos.y + 3);
+    }
+
+    if (b.icon) {
+      const floatPos = project(x + w / 2, y + d / 2, z1 + 16);
+      const isSelected = selectedFacId === b.facId;
+      if (isSelected) {
+        ctx.beginPath(); ctx.arc(floatPos.x, floatPos.y, 18 * mapZoom, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(52, 211, 153, 0.32)"; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(floatPos.x, floatPos.y, 12.5 * mapZoom, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.strokeStyle = isSelected ? "#34d399" : b.top;
+      ctx.lineWidth = isSelected ? 3 : 2.2; ctx.stroke();
+
+      drawCanvasIcon(b.icon, floatPos.x, floatPos.y, b.top, mapZoom);
+      pinScreenHitboxes.push({ x: floatPos.x, y: floatPos.y, r: 17 * mapZoom, facId: b.facId });
+    }
+  }
+
+  function drawCanvasIcon(type, cx, cy, color, z) {
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(z * 0.84, z * 0.84);
+    ctx.strokeStyle = color; ctx.fillStyle = color;
+    ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+    if (type === "cafe") {
+      ctx.beginPath(); ctx.rect(-5, -3, 8, 8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(4, 1, 2.5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    } else if (type === "shops") {
+      ctx.beginPath(); ctx.rect(-5, -2, 10, 8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -2, 3, Math.PI, 0); ctx.stroke();
+    } else if (type === "restrooms") {
+      ctx.beginPath(); ctx.arc(-3, -4, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-3, -1); ctx.lineTo(-3, 5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(3, -4, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(3, -1); ctx.lineTo(3, 5); ctx.stroke();
+    } else if (type === "restaurant") {
+      ctx.beginPath(); ctx.moveTo(-3, -5); ctx.lineTo(-3, 5); ctx.moveTo(3, -5); ctx.lineTo(3, 5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(-5, -1); ctx.lineTo(-1, -1); ctx.lineTo(-1, -5); ctx.stroke();
+    } else if (type === "seating") {
+      ctx.beginPath(); ctx.moveTo(-5, -4); ctx.lineTo(-5, 2); ctx.lineTo(5, 2); ctx.lineTo(5, 5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-5, 2); ctx.lineTo(-5, 5); ctx.stroke();
+    } else if (type === "prayer") {
+      ctx.beginPath(); ctx.arc(0, 1, 5, Math.PI, 0); ctx.lineTo(5, 5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, -4); ctx.stroke();
+    } else if (type === "atm") {
+      ctx.beginPath(); ctx.rect(-6, -4, 12, 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(3, 0); ctx.stroke();
+    } else if (type === "medical") {
+      ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(0, 5); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.stroke();
+    } else if (type === "info") {
+      ctx.beginPath(); ctx.arc(0, -4, 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(0, 5); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawDetailedAirplane(wx, wy, standLabel) {
+    const p = project(wx, wy, 4), j = project(wx + 54, wy - 4, 8);
+    const cart = project(wx + 12, wy + 18, 2);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(cart.x - 4 * mapZoom, cart.y - 2 * mapZoom, 8 * mapZoom, 4 * mapZoom);
+
+    const stPos = project(wx - 22, wy + 20, 0);
+    ctx.fillStyle = "rgba(245, 158, 11, 0.72)";
+    ctx.font = `700 ${Math.max(7, Math.round(8 * mapZoom))}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(standLabel, stPos.x, stPos.y);
+
+    ctx.strokeStyle = "#4b5563"; ctx.lineWidth = 7 * mapZoom; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(j.x, j.y); ctx.stroke();
+    ctx.strokeStyle = "#34d399"; ctx.lineWidth = 1.4 * mapZoom;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(j.x, j.y); ctx.stroke();
+
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(camRot - 0.14); ctx.scale(mapZoom * 0.95, mapZoom * 0.95);
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath(); ctx.ellipse(-2, 6, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#334155"; ctx.fillRect(-5, -13, 8, 3); ctx.fillRect(-5, 10, 8, 3);
+
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(20, 0); ctx.lineTo(5, -4.5); ctx.lineTo(-7, -23); ctx.lineTo(-13, -23);
+    ctx.lineTo(-5, -4.5); ctx.lineTo(-19, -3.5); ctx.lineTo(-26, -11); ctx.lineTo(-30, -11);
+    ctx.lineTo(-25, 0); ctx.lineTo(-30, 11); ctx.lineTo(-26, 11); ctx.lineTo(-19, 3.5);
+    ctx.lineTo(-5, 4.5); ctx.lineTo(-13, 23); ctx.lineTo(-7, 23); ctx.lineTo(5, 4.5);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(12, -1.5, 3, 3);
+    ctx.fillStyle = "#059669"; ctx.beginPath(); ctx.arc(-25, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRoutePolyline(pts, color, width, dashed, glow, animOffset) {
+    ctx.save();
+    if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 14; }
+    ctx.strokeStyle = color; ctx.lineWidth = width * mapZoom;
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (dashed) ctx.setLineDash([7 * mapZoom, 6 * mapZoom]);
+    else { ctx.setLineDash([12 * mapZoom, 7 * mapZoom]); ctx.lineDashOffset = -animOffset; }
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      const s = project(pt.x, pt.y, 4);
+      if (idx === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function renderMapFrame(time) {
+    tilt += (targetTilt - tilt) * 0.14;
+    camRot += (targetRot - camRot) * 0.14;
+
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w > 0 && h > 0) {
+      ctx.clearRect(0, 0, w, h);
+      pinScreenHitboxes = [];
+
+      const apron = [project(-240, -230, -1), project(235, -230, -1), project(235, 225, -1), project(-240, 225, -1)];
+      ctx.beginPath(); ctx.moveTo(apron[0].x, apron[0].y);
+      apron.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.closePath(); ctx.fillStyle = "#161b1a"; ctx.fill();
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.35)"; ctx.lineWidth = 2 * mapZoom;
+      ctx.setLineDash([9 * mapZoom, 6 * mapZoom]);
+      const tx1 = project(-205, -215, 0), tx2 = project(-205, 205, 0);
+      ctx.beginPath(); ctx.moveTo(tx1.x, tx1.y); ctx.lineTo(tx2.x, tx2.y); ctx.stroke();
+      ctx.restore();
+
+      const floor = [project(-202, -200, 0), project(205, -200, 0), project(205, 210, 0), project(-202, 210, 0)];
+      ctx.beginPath(); ctx.moveTo(floor[0].x, floor[0].y);
+      floor.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.closePath(); ctx.fillStyle = "#1d2422"; ctx.fill();
+      ctx.strokeStyle = "#323f3b"; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.04)"; ctx.lineWidth = 1;
+      for (let g = -180; g <= 180; g += 36) {
+        const a = project(g, -200, 0), b = project(g, 210, 0);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        const c = project(-202, g, 0), d = project(205, g, 0);
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+      }
+
+      drawDetailedAirplane(-152, -172, "STAND C21");
+      drawDetailedAirplane(-152, -118, "STAND C22");
+      drawDetailedAirplane(-152, -62, "STAND C23");
+
+      const baseLayers = BUILDINGS.filter(b => b.layer === 0).map(b => ({
+        ...b,
+        depthY: project(b.x + b.w / 2, b.y + b.d / 2, 0).y
+      })).sort((a, c) => a.depthY - c.depthY);
+      baseLayers.forEach(b => draw3DBox(b, time));
+
+      const beltOff = (time * 0.025) % 36;
+      for (let ey = 105; ey >= -105; ey -= 36) {
+        const ep = project(174, ey - beltOff, 1);
+        ctx.fillStyle = "rgba(52, 211, 153, 0.34)";
+        ctx.font = `700 ${Math.max(8, Math.round(10 * mapZoom))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText("^", ep.x, ep.y);
+      }
+      const ewPos = project(182, 20, 2);
+      ctx.fillStyle = "rgba(148,163,184,0.62)";
+      ctx.font = `700 ${Math.max(7.5, Math.round(8.5 * mapZoom))}px sans-serif`;
+      ctx.fillText("EAST WALKWAY", ewPos.x, ewPos.y);
+
+      const dfPos = project(-6, -8, 2);
+      ctx.fillText("DUTY-FREE PLAZA", dfPos.x, dfPos.y);
+
+      const animOff = (time * 0.035) % 100;
+      drawRoutePolyline(WORLD_PATH_B, activeRoute === "B" ? "#10b981" : "rgba(148,163,184,0.28)", activeRoute === "B" ? 5 : 3.2, activeRoute !== "B", activeRoute === "B", animOff);
+      drawRoutePolyline(WORLD_PATH_A, activeRoute === "A" ? (showCrowdZone ? "#ef4444" : "#f59e0b") : "rgba(148,163,184,0.28)", activeRoute === "A" ? 5 : 3.2, activeRoute !== "A", activeRoute === "A", animOff);
+
+      if (showCrowdZone) {
+        const cz = project(0, -18, 4);
+        const pulse = 22 + Math.sin(time * 0.008) * 5;
+        ctx.beginPath(); ctx.arc(cz.x, cz.y, pulse * mapZoom, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(220,38,38,0.28)"; ctx.fill();
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2; ctx.stroke();
+
+        CROWD_CLUSTER.forEach(pt => {
+          const cp = project(pt.x + Math.sin(time * 0.004 + pt.phase) * 2, pt.y + Math.cos(time * 0.004 + pt.phase) * 2, 3);
+          ctx.beginPath(); ctx.arc(cp.x, cp.y, 2.3 * mapZoom, 0, Math.PI * 2);
+          ctx.fillStyle = "#f87171"; ctx.fill();
+        });
+
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = `800 ${Math.max(8, Math.round(9.5 * mapZoom))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText("92% CONGESTION", cz.x, cz.y - 24 * mapZoom);
+      }
+
+      AMBIENT_PEOPLE.forEach(p => {
+        p.x += p.dx; p.y += p.dy;
+        if (p.x > 175 || p.x < -175) p.dx *= -1;
+        if (p.y > 120 || p.y < -160) p.dy *= -1;
+        const ap = project(p.x, p.y, 2);
+        ctx.beginPath(); ctx.arc(ap.x, ap.y, 2.3 * mapZoom, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.fill();
+      });
+
+      const topObjects = BUILDINGS.filter(b => b.layer !== 0).map(b => ({
+        ...b,
+        depthY: project(b.x + b.w / 2, b.y + b.d / 2, b.z0 || 0).y
+      })).sort((a, c) => a.depthY - c.depthY);
+      topObjects.forEach(b => draw3DBox(b, time));
+
+      const gates = [
+        { num: "21", x: -62, y: -168, active: false },
+        { num: "22", x: -12, y: -168, active: false },
+        { num: "23", x: 38, y: -168, active: false },
+        { num: currentFlight.gate || "26", x: 112, y: -165, active: true }
+      ];
+      gates.forEach(g => {
+        const gp = project(g.x, g.y, 22);
+        if (g.active) {
+          const gPulse = (20 + Math.sin(time * 0.005) * 3) * mapZoom;
+          ctx.beginPath(); ctx.arc(gp.x, gp.y, gPulse, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(5, 150, 105, 0.3)"; ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(gp.x, gp.y, (g.active ? 14.5 : 9.5) * mapZoom, 0, Math.PI * 2);
+        ctx.fillStyle = g.active ? "#059669" : "#1f2937"; ctx.fill();
+        ctx.strokeStyle = g.active ? "#ffffff" : "#64748b";
+        ctx.lineWidth = g.active ? 2.5 : 1.5; ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `800 ${Math.round((g.active ? 11.5 : 8.5) * mapZoom)}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(g.num, gp.x, gp.y);
+        ctx.textBaseline = "alphabetic";
+      });
+
+      const tp = project(travelerPos.x, travelerPos.y, 9);
+      const ringR = (14 + Math.sin(time * 0.006) * 4) * mapZoom;
+      ctx.beginPath(); ctx.arc(tp.x, tp.y, ringR, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(245, 158, 11, 0.28)"; ctx.fill();
+
+      ctx.beginPath(); ctx.arc(tp.x, tp.y, 7.5 * mapZoom, 0, Math.PI * 2);
+      ctx.fillStyle = "#f59e0b"; ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    requestAnimationFrame(renderMapFrame);
+  }
+
+  canvas.addEventListener("pointerdown", e => {
+    isDragging = true; movedDist = 0; dragStart = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener("pointermove", e => {
+    if (!isDragging) return;
+    const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+    movedDist += Math.hypot(dx, dy);
+    panX += dx; panY += dy;
+    dragStart = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener("pointerup", e => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (movedDist < 6) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+      const hit = pinScreenHitboxes.find(p => Math.hypot(cx - p.x, cy - p.y) <= p.r + 6);
+      if (hit) focusFacility(hit.facId);
+    }
+  });
+
+  function zoomMap(delta) { mapZoom = Math.max(0.6, Math.min(1.8, mapZoom + delta)); }
+  function toggle3D() {
+    is3D = !is3D; targetTilt = is3D ? 1.0 : 0.0; targetRot = is3D ? -0.45 : 0.0;
+    const btn = document.getElementById("btn3D");
+    btn.textContent = is3D ? "3D" : "2D";
+    btn.classList.toggle("active", is3D);
+  }
+  function rotateMap() { targetRot += Math.PI / 4; }
+  function resetCameraAngle() { targetRot = is3D ? -0.45 : 0.0; }
+  function recenterMap() { panX = 0; panY = 18; mapZoom = 1.08; }
+
+  function selectRoute(r) {
+    activeRoute = r;
+    document.getElementById("optRouteA").classList.toggle("selected", r === "A");
+    document.getElementById("optRouteB").classList.toggle("selected", r === "B");
+    document.getElementById("startWalkTxt").textContent = `${I18N[lang].startNavBtn} - ${r === "A" ? I18N[lang].routeA : I18N[lang].routeB}`;
+  }
+
+  function startWalkSimulation() {
+    if (isWalking) return;
+    isWalking = true;
+    animateAlongPath(activeRoute === "A" ? WORLD_PATH_A : WORLD_PATH_B, 0);
+  }
+
+  function animateAlongPath(path, segIdx) {
+    if (!isWalking) return;
+    if (segIdx >= path.length - 1) {
+      isWalking = false;
+      showToast(lang === "ar" ? `وصلت إلى البوابة ${currentFlight.gate} بنجاح` : `Arrived safely at Gate ${currentFlight.gate}`);
+      return;
+    }
+    const start = path[segIdx], end = path[segIdx + 1], duration = 850, t0 = performance.now();
+    function stepFrame(now) {
+      if (!isWalking) return;
+      const p = Math.min(1, (now - t0) / duration);
+      travelerPos.x = start.x + (end.x - start.x) * p;
+      travelerPos.y = start.y + (end.y - start.y) * p;
+      if (p < 1) requestAnimationFrame(stepFrame);
+      else {
+        if (activeRoute === "A" && segIdx === 1 && !crowdAlertTriggered) {
+          crowdAlertTriggered = true; isWalking = false;
+          triggerCrowdCheckFromPython();
+        } else animateAlongPath(path, segIdx + 1);
+      }
+    }
+    requestAnimationFrame(stepFrame);
+  }
+
+  async function triggerCrowdCheckFromPython() {
+    let crowdData = { percentage: 92, status: "Red - High" };
+    try {
+      const res = await fetch("/api/crowd?pct=92");
+      crowdData = await res.json();
+    } catch (e) {}
+
+    showCrowdZone = true;
+    document.getElementById("barA").style.width = "92%";
+    document.getElementById("barA").style.background = "#dc2626";
+    document.getElementById("lblCrowdA").textContent = `${crowdData.status} (92%)`;
+    document.getElementById("lblCrowdA").style.color = "#dc2626";
+    document.getElementById("routeATime").textContent = "11 min";
+
+    const modal = document.getElementById("crowdAlertModal");
+    document.getElementById("alertDescText").textContent = lang === "ar"
+      ? `تم رصد ازدحام مرتفع أمامك (${crowdData.percentage}%). يوجد مسار بديل متاح.`
+      : `High congestion detected ahead (${crowdData.percentage}%). An alternative route is available.`;
+    modal.classList.add("show");
+
+    let sec = 2;
+    const timerTxt = document.getElementById("autoSwitchText");
+    timerTxt.textContent = lang === "ar" ? `تحويل تلقائي خلال ${sec} ثوانٍ...` : `Auto-switching in ${sec}s...`;
+    autoSwitchTimer = setInterval(() => {
+      sec--;
+      if (sec > 0) timerTxt.textContent = lang === "ar" ? `تحويل تلقائي خلال ${sec} ثوانٍ...` : `Auto-switching in ${sec}s...`;
+      else confirmSwitchRoute();
+    }, 1000);
+  }
+
+  function confirmSwitchRoute() {
+    clearInterval(autoSwitchTimer);
+    document.getElementById("crowdAlertModal").classList.remove("show");
+    selectRoute("B");
+    isWalking = true;
+    animateAlongPath([{ x: travelerPos.x, y: travelerPos.y }, ...WORLD_PATH_B.slice(1)], 0);
+  }
+
+  function keepCurrentRoute() {
+    clearInterval(autoSwitchTimer);
+    document.getElementById("crowdAlertModal").classList.remove("show");
+    isWalking = true;
+    animateAlongPath(WORLD_PATH_A, 2);
+  }
+
+  function resetNavigation() {
+    isWalking = false; crowdAlertTriggered = false; showCrowdZone = false;
+    selectedFacId = null; closeMapFacCard(); clearInterval(autoSwitchTimer);
+    document.getElementById("crowdAlertModal").classList.remove("show");
+    document.getElementById("barA").style.width = "48%";
+    document.getElementById("barA").style.background = "#f59e0b";
+    document.getElementById("lblCrowdA").textContent = "Yellow - Moderate";
+    document.getElementById("lblCrowdA").style.color = "#d97706";
+    document.getElementById("routeATime").textContent = "6 min";
+    travelerPos = { x: -20, y: 170 };
+    selectRoute("A");
+    recenterMap();
+  }
+
+  const FAC_SVGS = {
+    cafe: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>`,
+    restrooms: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="9" cy="5" r="2"/><path d="M9 9v10M6 13h6"/><circle cx="17" cy="5" r="2"/><path d="M17 9v10"/></svg>`,
+    restaurant: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
+    shops: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/></svg>`,
+    seating: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z"/></svg>`,
+    prayer: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 20h16"/><path d="M6 20v-7a6 6 0 0 1 12 0v7"/><path d="M12 3v4"/></svg>`,
+    atm: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,
+    medical: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 5v14M5 12h14"/></svg>`,
+    info: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`
+  };
+  const CHECK_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
+  const ARROW_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+
+  const FACILITIES = [
+    { id: "cafe", cat: "cafe", wx: -47, wy: 44, en: "Qahwa House", ar: "مقهى قهوة هاوس", locEn: "Duty-Free Plaza • Open 24h", locAr: "ساحة السوق الحرة • مفتوح 24 ساعة", time: "3 min", dist: "160 m" },
+    { id: "restrooms", cat: "restrooms", wx: 45, wy: 42, en: "Restrooms, Pier C", ar: "دورات المياه - صالة C", locEn: "Duty-Free East • Open 24h", locAr: "شرق السوق الحرة • مفتوح دائماً", time: "4 min", dist: "210 m" },
+    { id: "restaurant", cat: "restaurant", wx: 47, wy: -25, en: "Hejaz Kitchen", ar: "مطعم الحجاز", locEn: "Near Najd Garden • Until 1:00 AM", locAr: "قرب حديقة نجد • حتى 1:00 ص", time: "5 min", dist: "280 m" },
+    { id: "shops", cat: "shops", wx: -43, wy: -25, en: "RUH Duty Free", ar: "السوق الحرة والمتاجر", locEn: "Duty-Free Plaza • Open 24h", locAr: "الساحة الوسطى • مفتوح 24 ساعة", time: "3 min", dist: "180 m" },
+    { id: "prayer", cat: "prayer", wx: -163, wy: 38, en: "Prayer Room, Main Hall", ar: "المصلى - الصالة الرئيسية", locEn: "Main Hall West • Open 24h", locAr: "الصالة الرئيسية غرب • مفتوح دائماً", time: "4 min", dist: "240 m" },
+    { id: "medical", cat: "medical", wx: -115, wy: 32, en: "First Aid & Medical", ar: "العيادة الطبية والإسعاف", locEn: "Main Hall • Open 24h", locAr: "الصالة الرئيسية • 24 ساعة", time: "3 min", dist: "190 m" },
+    { id: "info", cat: "info", wx: -116, wy: 74, en: "Information Desk", ar: "مكتب الاستعلامات", locEn: "Main Hall South • Open 24h", locAr: "الصالة الرئيسية جنوب • 24 ساعة", time: "2 min", dist: "130 m" },
+    { id: "atm", cat: "atm", wx: -118, wy: -93, en: "ATM, Pier C", ar: "صراف آلي - صالة C", locEn: "Pier C Entrance • Open 24h", locAr: "مدخل صالة C • مفتوح 24 ساعة", time: "4 min", dist: "250 m" },
+    { id: "seating", cat: "seating", wx: 70, wy: -94, en: "Oasis Lounge & Seating", ar: "صالة الواحة وأماكن الجلوس", locEn: "Opposite Gate 26", locAr: "مقابل بوابة 26", time: "5 min", dist: "310 m" }
+  ];
+
+  const I18N = {
+    en: {
+      langBtn: "العربية", brandSub: "SkyTech Smart Terminal",
+      landingBadge: "Smart Virtual Airport Navigation",
+      landingTitle: "Find Your Gate With Ease",
+      landingDesc: "Enter your flight number to view your boarding pass details, explore the 3D terminal map, and avoid congested walkways.",
+      landingInputLbl: "Flight Number", landingSearchBtn: "Find Flight",
+      landingHint: "Available demo flight: SV123",
+      landingFeat1: "3D Terminal Map", landingFeat2: "Smart Crowd Alerts", landingFeat3: "Airport Services",
+      tabHome: "Overview", tabMap: "3D Terminal Map", tabFac: "Services", tabCheck: "Checklist",
+      changeFlightBtn: "Change Flight", boardingPassLbl: "DIGITAL BOARDING PASS",
+      terminal: "Terminal", gate: "Gate", seat: "Seat", boarding: "Boarding", departs: "Departure", airline: "Airline",
+      boardingIn: "Boarding Countdown", smartSummaryTitle: "Terminal & Route Readiness", estWalk: "Est. Walk",
+      chkQuick: "Checklist", manageChk: "Update items →", tipText: "AeroMap monitors virtual corridor congestion in real time and automatically suggests an alternative route if crowding exceeds 70%.",
+      resetBtn: "Reset", mapHint: "Click any pin on the 3D map to inspect nearby services.",
+      routeA: "Route A (Main)", routeB: "Route B (Alternative)", viaDutyFree: "via Duty-Free Plaza",
+      viaEast: "via East Walkway", startNavBtn: "Start Navigation", facTitle: "Airport Services & Facilities",
+      all: "All", restaurants: "Restaurants", coffee: "Coffee", restrooms: "Restrooms", prayer: "Prayer",
+      shops: "Shops", seating: "Seating", medical: "Medical", checklistTitle: "My Travel Checklist",
+      checklistDesc: "Verify your travel documents and essentials before boarding.",
+      alertTitle: "Crowd Alert", switchNow: "Switch Now", keepRoute: "Keep Route",
+      items: { "Passport": "Passport", "Boarding Pass": "Boarding Pass", "ID": "ID", "Luggage": "Luggage" }
+    },
+    ar: {
+      langBtn: "English", brandSub: "نظام الملاحة الذكي - SkyTech",
+      landingBadge: "النظام الافتراضي الذكي للتنقل داخل المطارات",
+      landingTitle: "اعرف طريقك لبوابة رحلتك بسهولة",
+      landingDesc: "أدخل رقم رحلتك لعرض تفاصيل بطاقة الصعود، واستكشاف خريطة المطار ثلاثية الأبعاد، وتجنب الممرات المزدحمة.",
+      landingInputLbl: "رقم الرحلة", landingSearchBtn: "البحث عن الرحلة",
+      landingHint: "رقم الرحلة التجريبية المتاح: SV123",
+      landingFeat1: "خريطة ثلاثية الأبعاد", landingFeat2: "تنبيهات الازدحام", landingFeat3: "خدمات المطار",
+      tabHome: "نظرة عامة", tabMap: "الخريطة ثلاثية الأبعاد", tabFac: "الخدمات", tabCheck: "قائمة السفر",
+      changeFlightBtn: "تغيير الرحلة", boardingPassLbl: "بطاقة الصعود الرقمية",
+      terminal: "الصالة", gate: "البوابة", seat: "المقعد", boarding: "الصعود", departs: "الإقلاع", airline: "الخطوط",
+      boardingIn: "العد التنازلي للصعود", smartSummaryTitle: "جاهزية الرحلة والمسار", estWalk: "وقت المشي",
+      chkQuick: "قائمة السفر", manageChk: "تحديث العناصر ←", tipText: "يراقب AeroMap الازدحام الافتراضي في الممرات ويقترح مساراً بديلاً تلقائياً إذا تجاوز الازدحام 70%.",
+      resetBtn: "إعادة", mapHint: "اضغط على أي أيقونة داخل الخريطة لعرض تفاصيل الخدمة والمسافة.",
+      routeA: "المسار A (الرئيسي)", routeB: "المسار B (البديل)", viaDutyFree: "عبر ساحة السوق الحرة",
+      viaEast: "عبر الممر الشرقي", startNavBtn: "بدء الملاحة", facTitle: "خدمات ومرافق المطار",
+      all: "الكل", restaurants: "المطاعم", coffee: "المقاهي", restrooms: "دورات المياه", prayer: "المصلى",
+      shops: "المتاجر", seating: "الجلوس", medical: "العيادة", checklistTitle: "قائمة المسافر",
+      checklistDesc: "تأكد من إتمام متطلبات السفر قبل التوجه إلى بوابة الصعود.",
+      alertTitle: "تنبيه ازدحام", switchNow: "تغيير المسار الآن", keepRoute: "الاستمرار",
+      items: { "Passport": "جواز السفر", "Boarding Pass": "بطاقة الصعود", "ID": "الهوية", "Luggage": "الأمتعة" }
+    }
+  };
+
+  function filterFac(cat, btn) {
+    facFilter = cat;
+    document.querySelectorAll("#facPills .pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    renderFacilities();
+  }
+
+  function renderFacilities() {
+    const q = document.getElementById("facSearch").value.trim().toLowerCase();
+    const list = document.getElementById("facilitiesList");
+    list.innerHTML = "";
+
+    FACILITIES.filter(f => {
+      const matchCat = facFilter === "all" || f.cat === facFilter;
+      const matchText = f.en.toLowerCase().includes(q) || f.ar.includes(q);
+      return matchCat && matchText;
+    }).forEach(f => {
+      const div = document.createElement("div");
+      div.className = "facility-card";
+      div.onclick = () => { switchTab("map"); focusFacility(f.id); };
+      div.innerHTML = `
+        <div class="fac-left">
+          <div class="fac-icon">${FAC_SVGS[f.cat]}</div>
+          <div>
+            <div style="font-size:14.5px; font-weight:700;">${lang === "ar" ? f.ar : f.en}</div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${lang === "ar" ? f.locAr : f.locEn}</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; text-align:end;">
+          <div>
+            <div style="font-size:13px; font-weight:800;">${f.time}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${f.dist}</div>
+          </div>
+          <div style="width:32px; height:32px; border-radius:10px; background:#ecfdf5; color:var(--emerald); display:flex; align-items:center; justify-content:center;">${ARROW_SVG}</div>
+        </div>`;
+      list.appendChild(div);
+    });
+  }
+
+  function focusFacility(id) {
+    const f = FACILITIES.find(x => x.id === id);
+    if (!f) return;
+    selectedFacId = id;
+    const liveDist = Math.round(Math.hypot(f.wx - travelerPos.x, f.wy - travelerPos.y) * 1.4);
+    const liveMin = Math.max(1, Math.round(liveDist / 65));
+    document.getElementById("mapFacTitle").textContent = lang === "ar" ? f.ar : f.en;
+    document.getElementById("mapFacSub").textContent = `${lang === "ar" ? f.locAr : f.locEn} • ~${liveDist} m (${liveMin} min)`;
+    document.getElementById("mapFacCard").classList.add("show");
+  }
+
+  function closeMapFacCard() {
+    selectedFacId = null;
+    document.getElementById("mapFacCard").classList.remove("show");
+  }
+
+  async function loadChecklist() {
+    try {
+      const res = await fetch("/api/checklist");
+      const data = await res.json();
+      localChecklist = data.checklist;
+      renderChecklist(data.checklist, data.progress);
+    } catch (e) {
+      const done = Object.values(localChecklist).filter(Boolean).length;
+      renderChecklist(localChecklist, Math.round((done / 4) * 100));
+    }
+  }
+
+  async function toggleCheckItem(item, currentState) {
+    try {
+      const res = await fetch("/api/checklist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item, state: !currentState })
+      });
+      const data = await res.json();
+      localChecklist = data.checklist;
+      renderChecklist(data.checklist, data.progress);
+    } catch (e) {
+      localChecklist[item] = !currentState;
+      const done = Object.values(localChecklist).filter(Boolean).length;
+      renderChecklist(localChecklist, Math.round((done / 4) * 100));
+    }
+  }
+
+  function renderChecklist(items, progress) {
+    document.getElementById("chkProgressText").textContent = `${progress}%`;
+    document.getElementById("homeChkPct").textContent = `${progress}%`;
+    document.getElementById("chkProgressBar").style.width = `${progress}%`;
+    const box = document.getElementById("checklistItems");
+    box.innerHTML = "";
+
+    Object.entries(items).forEach(([key, done]) => {
+      const row = document.createElement("div");
+      row.className = `check-item ${done ? "done" : ""}`;
+      row.onclick = () => toggleCheckItem(key, done);
+      row.innerHTML = `
+        <div style="display:flex; align-items:center; gap:12px; font-weight:700; font-size:14.5px;">
+          <div class="check-box">${done ? CHECK_SVG : ""}</div>
+          <span>${I18N[lang].items[key] || key}</span>
+        </div>
+        <span style="font-size:12px; color:${done ? "var(--emerald)" : "var(--text-muted)"}; font-weight:700;">
+          ${done ? (lang === "ar" ? "جاهز" : "Ready") : (lang === "ar" ? "غير محدد" : "Pending")}
+        </span>`;
+      box.appendChild(row);
+    });
+  }
+
+  function toggleLanguage() {
+    lang = lang === "en" ? "ar" : "en";
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.getElementById("langToggleBtn").textContent = I18N[lang].langBtn;
+    document.getElementById("landingLangBtn").textContent = I18N[lang].langBtn;
+    document.getElementById("landingFlightInput").placeholder = lang === "ar" ? "مثال: SV123" : "e.g. SV123";
+    document.getElementById("navBtnText").textContent = lang === "ar" ? "فتح الخريطة ثلاثية الأبعاد" : "Open 3D Terminal Map";
+
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (I18N[lang][k]) el.textContent = I18N[lang][k];
+    });
+
+    if (flightLoaded) {
+      document.getElementById("sheetTitle").textContent = (lang === "ar" ? "الطريق إلى البوابة " : "Route to Gate ") + currentFlight.gate;
+    }
+    if (selectedFacId) focusFacility(selectedFacId);
+    selectRoute(activeRoute);
+    renderFacilities();
+    loadChecklist();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toastMsg");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  setInterval(() => {
+    if (!flightLoaded) return;
+    if (countdownSec > 0) countdownSec--;
+    const m = String(Math.floor(countdownSec / 60)).padStart(2, "0");
+    const s = String(countdownSec % 60).padStart(2, "0");
+    document.getElementById("homeCountdown").textContent = `${m}:${s}`;
+    document.getElementById("navCountdown").textContent = `${m}:${s}`;
+  }, 1000);
+
+  window.addEventListener("resize", resizeMapCanvas);
+  requestAnimationFrame(renderMapFrame);
+</script>
+</body>
+</html>
