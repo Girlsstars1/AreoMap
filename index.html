@@ -3,634 +3,684 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AeroMap — Smart Virtual Airport Navigation</title>
+  <title>AeroMap — Al-Qassim Airport (ELQ)</title>
   <style>
     :root {
-      --bg-page: #edf0ed;
-      --surface: #ffffff;
-      --surface-soft: #f6f8f6;
-      --pine-dark: #0a2e27;
-      --pine-mid: #10493e;
-      --emerald: #059669;
-      --mint: #34d399;
-      --amber: #d97706;
-      --amber-light: #f59e0b;
-      --red: #dc2626;
-      --charcoal: #1b201e;
-      --text-main: #171c1a;
-      --text-muted: #5f6864;
-      --border: #dce2de;
+      /* Light Mode - درجات البني الدافئة */
+      --bg-app: #f5f0ea;
+      --surface: #fffdfb;
+      --surface-2: #ede3d7;
+      --primary: #6f4e37;
+      --primary-dark: #4b3222;
+      --primary-soft: #f0e2d3;
+      --olive: #4d6b3c;
+      --olive-soft: #e6eedf;
+      --gold: #9a701e;
+      --red: #a62b2b;
+      --text-1: #2a1d15;
+      --text-2: #6d594b;
+      --border: #dcccb9;
+      --shadow: 0 10px 28px rgba(75, 50, 34, 0.08);
+    }
+
+    body.dark {
+      /* Dark Mode - إسبريسو داكن مع كراميل دافئ */
+      --bg-app: #15100c;
+      --surface: #201813;
+      --surface-2: #2b211a;
+      --primary: #cba07e;
+      --primary-dark: #e0ba9b;
+      --primary-soft: rgba(203, 160, 126, 0.16);
+      --olive: #87a86b;
+      --olive-soft: rgba(135, 168, 107, 0.16);
+      --gold: #eab308;
+      --red: #f87171;
+      --text-1: #f6efe8;
+      --text-2: #b6a18f;
+      --border: #3c2e24;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
-      background: var(--bg-page);
-      color: var(--text-main);
+      background: var(--bg-app);
+      color: var(--text-1);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      transition: background 0.25s, color 0.25s;
     }
 
     svg { display: block; flex-shrink: 0; }
 
-    .landing-screen {
+    /* =========================================
+       1. شاشة البداية
+       ========================================= */
+    .gate-portal {
       min-height: 100vh;
-      background: radial-gradient(circle at top right, #124b40 0%, #07221d 55%, #121716 100%);
-      color: #ffffff;
       display: flex;
       flex-direction: column;
       padding: 24px;
-      position: relative;
-      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 15%, var(--primary-soft) 0%, transparent 45%),
+        var(--bg-app);
     }
-    .landing-screen.hidden { display: none; }
+    .gate-portal.hidden { display: none; }
 
-    .landing-topbar {
-      width: 100%; max-width: 1080px; margin: 0 auto;
-      display: flex; justify-content: space-between; align-items: center; z-index: 2;
-    }
-    .landing-center {
-      flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 0; z-index: 2;
-    }
-    .landing-card {
-      width: 100%; max-width: 520px; background: rgba(255, 255, 255, 0.98);
-      color: var(--text-main); border-radius: 28px; padding: 34px 30px;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
-    }
-    .landing-badge {
-      display: inline-flex; align-items: center; gap: 7px; background: #ecfdf5;
-      color: var(--pine-dark); border: 1px solid #a7f3d0; padding: 6px 13px;
-      border-radius: 999px; font-size: 12px; font-weight: 800; margin-bottom: 14px;
-    }
-    .landing-title { font-size: 28px; font-weight: 900; color: var(--pine-dark); line-height: 1.2; margin-bottom: 10px; }
-    .landing-desc { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
-    .landing-label {
-      display: block; font-size: 12.5px; font-weight: 800; color: var(--pine-dark);
-      margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px;
-    }
-    .landing-input-row { display: flex; gap: 10px; margin-bottom: 10px; }
-    .landing-input-row input {
-      flex: 1; border: 2px solid var(--border); background: var(--surface-soft);
-      border-radius: 16px; padding: 14px 16px; font-size: 16px; font-weight: 800;
-      text-transform: uppercase; color: var(--text-main); outline: none; transition: 0.2s;
-    }
-    .landing-input-row input:focus { border-color: var(--emerald); background: #ffffff; }
-    .landing-btn {
-      background: var(--pine-dark); color: #ffffff; border: none; border-radius: 16px;
-      padding: 14px 22px; font-size: 14.5px; font-weight: 800; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; white-space: nowrap;
-    }
-    .landing-btn:hover { background: var(--emerald); }
-    .landing-error {
-      background: #fef2f2; border: 1px solid #fecaca; color: var(--red);
-      padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
-      margin-bottom: 12px; display: none;
-    }
-    .landing-error.show { display: block; }
-    .landing-hint { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 22px; }
-    .landing-features {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-      padding-top: 18px; border-top: 1px solid var(--border);
-    }
-    .lf-item {
-      background: var(--surface-soft); border-radius: 14px; padding: 11px 10px;
-      text-align: center; font-size: 11.5px; font-weight: 700; color: var(--pine-dark);
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    .portal-header {
+      max-width: 1120px; width: 100%; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
 
-    .main-app { display: none; flex-direction: column; min-height: 100vh; }
-    .main-app.active { display: flex; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    body.dark .brand-mark { color: #15100c; }
+    .brand-name { font-size: 19px; font-weight: 900; letter-spacing: -0.3px; }
+    .brand-sub { font-size: 11.5px; color: var(--text-2); font-weight: 600; }
 
-    .navbar {
-      background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      flex-wrap: wrap; position: sticky; top: 0; z-index: 30;
+    .tool-btn {
+      background: var(--surface); color: var(--text-1);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 13px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: 0.2s;
     }
-    .brand-group { display: flex; align-items: center; gap: 12px; }
-    .brand-logo {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--pine-dark), var(--emerald));
-      color: #fff; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 14px rgba(10, 46, 39, 0.22);
-    }
-    .brand-title { font-size: 18px; font-weight: 800; color: var(--pine-dark); line-height: 1.1; }
-    .brand-tag { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .tool-btn:hover { border-color: var(--primary); color: var(--primary); }
 
-    .nav-tabs {
-      display: flex; background: var(--surface-soft); border: 1px solid var(--border);
-      padding: 4px; border-radius: 14px; gap: 4px; flex-wrap: wrap;
-    }
-    .tab-btn {
-      border: none; background: transparent; color: var(--text-muted);
-      padding: 8px 15px; border-radius: 10px; font-size: 13px; font-weight: 700;
-      cursor: pointer; display: flex; align-items: center; gap: 7px; transition: 0.2s;
-    }
-    .tab-btn:hover { color: var(--pine-dark); }
-    .tab-btn.active { background: var(--pine-dark); color: #ffffff; box-shadow: 0 3px 10px rgba(10, 46, 39, 0.2); }
+    .portal-center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 30px 0; }
 
-    .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .live-cd-pill {
-      background: #ecfdf5; border: 1px solid #a7f3d0; color: var(--pine-dark);
-      padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
-      display: flex; align-items: center; gap: 7px;
+    .portal-box {
+      width: 100%; max-width: 540px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 28px; padding: 40px 34px; box-shadow: var(--shadow); text-align: center;
     }
-    .lang-btn, .change-flight-btn {
-      background: var(--surface-soft); border: 1px solid var(--border);
-      padding: 8px 13px; border-radius: 10px; font-weight: 700; font-size: 12.5px;
-      cursor: pointer; color: var(--pine-dark); transition: 0.2s;
-      display: inline-flex; align-items: center; gap: 6px;
-    }
-    .lang-btn:hover, .change-flight-btn:hover { background: var(--pine-dark); color: #fff; }
 
-    .workspace { width: 100%; max-width: 1260px; margin: 0 auto; padding: 20px; flex: 1; display: flex; flex-direction: column; }
-    .view-section { display: none; width: 100%; animation: fadeIn 0.22s ease; }
-    .view-section.active { display: block; }
-    #view-map.active { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: stretch; }
-
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-
-    .bento-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; align-items: start; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
-      padding: 20px; box-shadow: 0 4px 16px rgba(17, 24, 21, 0.04);
-    }
-    .btn-primary {
-      background: var(--pine-dark); color: #fff; border: none; border-radius: 14px;
-      padding: 12px 22px; font-weight: 700; font-size: 14px; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
-    }
-    .btn-primary:hover { background: var(--emerald); }
-
-    .boarding-pass { border: 1px solid var(--border); border-radius: 22px; overflow: hidden; background: #fff; }
-    .bp-top {
-      background: linear-gradient(135deg, var(--pine-dark), var(--pine-mid));
-      color: #fff; padding: 20px 22px; display: flex; justify-content: space-between; align-items: center;
-    }
-    .bp-status {
-      background: rgba(52, 211, 153, 0.2); border: 1px solid var(--mint);
-      color: var(--mint); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
-    }
-    .bp-route { padding: 22px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed var(--border); }
-    .bp-code { font-size: 34px; font-weight: 900; color: var(--pine-dark); }
-    .bp-city { font-size: 13px; color: var(--text-muted); font-weight: 600; }
-    .bp-mid { flex: 1; padding: 0 18px; text-align: center; }
-    .bp-line { border-top: 2px dotted #cbd5e1; position: relative; margin: 10px 0 6px; }
-    .bp-plane { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: #fff; padding: 0 8px; color: var(--emerald); }
-    .bp-details { padding: 20px 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; background: var(--surface-soft); }
-    .bp-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
-    .bp-val { font-size: 17px; font-weight: 800; color: var(--text-main); margin-top: 3px; }
-    .bp-val.gate-accent { color: var(--emerald); font-size: 20px; }
-    .bp-footer { padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; background: #fff; border-top: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
-
-    .side-stack { display: flex; flex-direction: column; gap: 16px; }
-    .cd-widget {
-      background: linear-gradient(145deg, #0b3c32, #072922); color: #fff;
-      border-radius: 22px; padding: 20px; display: flex; align-items: center; justify-content: space-between;
-    }
-    .cd-big { font-size: 36px; font-weight: 900; color: var(--mint); line-height: 1.1; margin-top: 4px; }
-    .quick-stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .mini-stat { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
-
-    .map-panel {
-      background: var(--charcoal); border-radius: 24px; overflow: hidden;
-      border: 1px solid #2d3532; display: flex; flex-direction: column;
-      min-height: 580px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
-    }
-    .map-header {
-      background: #141817; color: #fff; padding: 12px 18px;
-      display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid #2b3330; flex-wrap: wrap; gap: 8px;
-    }
-    .map-viewport { flex: 1; min-height: 460px; position: relative; overflow: hidden; background: #121615; direction: ltr; touch-action: none; }
-    #airportCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
-    #airportCanvas:active { cursor: grabbing; }
-
-    .loc-chip {
-      position: absolute; top: 14px; left: 14px; background: rgba(20, 25, 24, 0.92);
-      border: 1px solid rgba(52, 211, 153, 0.45); color: #e4eae7;
-      padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      z-index: 10; display: flex; align-items: center; gap: 8px; pointer-events: none;
-    }
-    .pulse-dot { width: 8px; height: 8px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25); }
-
-    .map-legend {
-      position: absolute; top: 14px; right: 64px; background: rgba(20, 25, 24, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px;
-      padding: 7px 12px; display: flex; gap: 12px; font-size: 11px; color: #cbd5e1;
-      z-index: 10; pointer-events: none;
-    }
-    .leg-item { display: flex; align-items: center; gap: 5px; font-weight: 600; }
-    .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
-
-    .map-controls { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 7px; z-index: 12; }
-    .map-ctrl-btn {
-      width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(255, 255, 255, 0.95); color: var(--text-main); font-weight: 800; font-size: 12.5px;
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-    }
-    .map-ctrl-btn.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
-
-    .map-fac-card {
-      position: absolute; left: 14px; bottom: 14px; max-width: 340px;
-      background: rgba(20, 25, 24, 0.94); border: 1px solid rgba(52, 211, 153, 0.5);
-      border-radius: 16px; padding: 11px 14px; color: #f8fafc;
-      display: none; align-items: center; justify-content: space-between; gap: 12px;
-      z-index: 14; backdrop-filter: blur(8px);
-    }
-    .map-fac-card.show { display: flex; }
-
-    .map-sidebar {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
-      padding: 18px; display: flex; flex-direction: column; gap: 14px;
-      box-shadow: 0 4px 16px rgba(17, 24, 21, 0.04);
-    }
-    .route-card { border: 1.5px solid var(--border); border-radius: 16px; padding: 13px; cursor: pointer; transition: 0.2s; }
-    .route-card.selected { border-color: var(--pine-dark); background: #f0fdf4; }
-    .crowd-bar { height: 6px; border-radius: 99px; background: #e5e7eb; overflow: hidden; margin: 8px 0 5px; }
-    .crowd-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
-
-    .crowd-alert-overlay {
-      position: fixed; inset: 0; background: rgba(16, 19, 18, 0.72);
-      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
-    }
-    .crowd-alert-overlay.show { display: flex; }
-    .alert-modal {
-      background: #fff; border-radius: 22px; padding: 24px; width: 100%; max-width: 400px;
-      border-top: 6px solid var(--red); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    }
-    .alert-title { color: var(--red); font-size: 17px; font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-    .alert-desc { font-size: 14px; color: var(--text-main); line-height: 1.55; margin-bottom: 10px; }
-    .auto-timer { font-size: 12.5px; font-weight: 800; color: var(--amber); margin-bottom: 16px; }
-    .alert-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .btn-switch { background: var(--emerald); color: #fff; border: none; padding: 12px; border-radius: 12px; font-weight: 700; cursor: pointer; }
-    .btn-keep { background: #e5e7eb; color: var(--text-main); border: none; padding: 12px; border-radius: 12px; font-weight: 700; cursor: pointer; }
-
-    .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .pill {
-      border: 1px solid var(--border); background: #fff; padding: 8px 15px;
-      border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--text-main);
-    }
-    .pill.active { background: var(--pine-dark); color: #fff; border-color: var(--pine-dark); }
-
-    .facilities-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-    .facility-card {
-      background: #fff; border-radius: 18px; padding: 14px 16px; border: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s;
-    }
-    .facility-card:hover { border-color: var(--emerald); transform: translateY(-2px); }
-    .fac-left { display: flex; align-items: center; gap: 12px; }
-    .fac-icon {
-      width: 42px; height: 42px; border-radius: 12px; background: #ecfdf5; color: var(--pine-dark);
+    .portal-emblem {
+      width: 68px; height: 68px; margin: 0 auto 18px;
+      border-radius: 20px; background: var(--primary-soft); color: var(--primary);
       display: flex; align-items: center; justify-content: center;
     }
 
-    .checklist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
-    .check-item {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 15px; border: 1.5px solid var(--border); border-radius: 16px; cursor: pointer; background: #fff;
+    .portal-title { font-size: 34px; font-weight: 900; margin-bottom: 10px; line-height: 1.2; letter-spacing: -0.5px; }
+    .portal-sub { font-size: 14px; color: var(--text-2); line-height: 1.6; margin-bottom: 26px; }
+
+    .portal-form {
+      display: flex; gap: 10px; background: var(--surface-2);
+      padding: 8px; border-radius: 18px; border: 1.5px solid var(--border); margin-bottom: 12px;
     }
-    .check-item.done { background: #ecfdf5; border-color: #6ee7b7; }
-    .check-box {
-      width: 24px; height: 24px; border-radius: 7px; border: 2px solid #cbd5e1;
+    .portal-form input {
+      flex: 1; border: none; background: transparent; outline: none;
+      padding: 10px 14px; font-size: 16px; font-weight: 800;
+      text-transform: uppercase; color: var(--text-1);
+    }
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none; border-radius: 13px;
+      padding: 12px 22px; font-size: 14px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: 0.2s; white-space: nowrap;
+    }
+    body.dark .btn-primary { color: #15100c; }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .portal-error {
+      background: rgba(166, 43, 43, 0.1); border: 1px solid rgba(166, 43, 43, 0.35);
+      color: var(--red); padding: 10px 14px; border-radius: 12px;
+      font-size: 13px; font-weight: 700; margin-bottom: 12px; display: none;
+    }
+    .portal-error.show { display: block; }
+
+    /* =========================================
+       2. التطبيق الرئيسي
+       ========================================= */
+    .app-wrap { display: none; flex-direction: column; min-height: 100vh; }
+    .app-wrap.active { display: flex; }
+
+    .main-header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 12px 26px; display: flex; align-items: center;
+      justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 30;
+    }
+
+    .top-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-link {
+      border: 1px solid transparent; background: transparent; color: var(--text-2);
+      padding: 8px 15px; border-radius: 11px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: 0.18s;
+    }
+    .tab-link:hover { background: var(--surface-2); color: var(--text-1); }
+    .tab-link.active { background: var(--primary-soft); color: var(--primary); border-color: var(--border); }
+
+    .header-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .content-area { width: 100%; max-width: 1260px; margin: 0 auto; padding: 22px 24px; flex: 1; display: flex; flex-direction: column; }
+    .section { display: none; width: 100%; animation: fadeIn 0.2s ease; }
+    .section.active { display: block; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* =========================================
+       تذكرة الصعود (بدون أبراج)
+       ========================================= */
+    .boarding-ticket {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .ticket-main {
+      padding: 26px 28px;
+      border-inline-end: 2px dashed var(--border);
+      position: relative;
+    }
+
+    .ticket-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 22px; gap: 10px; flex-wrap: wrap;
+    }
+    .airline-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 800; color: var(--text-1);
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 13px; border-radius: 999px;
+    }
+    .status-pill {
+      background: var(--olive-soft); color: var(--olive);
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    }
+
+    .ticket-route {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+
+    .city-code { font-size: 38px; font-weight: 900; letter-spacing: -0.5px; color: var(--text-1); line-height: 1; }
+    .city-name { font-size: 13px; color: var(--text-2); font-weight: 600; margin-top: 6px; }
+
+    .route-connector { flex: 1; text-align: center; padding: 0 12px; }
+    .connector-track { height: 2px; border-top: 2px dotted var(--border); position: relative; margin: 12px 0 8px; }
+    .connector-plane { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--surface); padding: 0 10px; color: var(--primary); }
+
+    .ticket-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .t-field {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 16px; padding: 13px 15px;
+    }
+    .t-field.gate-box { background: var(--primary-soft); border-color: var(--primary); }
+    .t-lbl { font-size: 11px; color: var(--text-2); text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px; }
+    .t-val { font-size: 19px; font-weight: 900; color: var(--text-1); margin-top: 4px; }
+    .t-field.gate-box .t-val { color: var(--primary); }
+
+    .ticket-stub {
+      background: var(--surface-2); padding: 26px 24px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      align-items: center; text-align: center; gap: 16px;
+    }
+    .stub-cd-ring {
+      width: 96px; height: 96px; border-radius: 50%; border: 5px solid var(--primary);
+      background: var(--surface); display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .stub-cd-time { font-size: 22px; font-weight: 900; color: var(--primary); line-height: 1; }
+    .stub-cd-lbl { font-size: 10px; color: var(--text-2); font-weight: 700; margin-top: 4px; text-transform: uppercase; }
+
+    .dash-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .dash-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 22px; box-shadow: var(--shadow); display: flex;
+      flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+
+    /* =========================================
+       3. صفحة الخريطة
+       ========================================= */
+    #sec-map.active { display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: stretch; }
+
+    .map-frame {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+      overflow: hidden; display: flex; flex-direction: column; min-height: 580px; box-shadow: var(--shadow);
+    }
+    .map-toolbar {
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .map-btn {
+      background: var(--surface); color: var(--text-1); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .map-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    body.dark .map-btn.active { color: #15100c; }
+
+    .map-canvas-box { flex: 1; min-height: 460px; position: relative; overflow: hidden; direction: ltr; touch-action: none; }
+    #airportCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #airportCanvas:active { cursor: grabbing; }
+
+    .map-status-bar {
+      background: var(--surface-2); border-top: 1px solid var(--border);
+      padding: 10px 16px; display: flex; justify-content: space-between;
+      align-items: center; font-size: 12.5px; font-weight: 700; gap: 10px; flex-wrap: wrap;
+    }
+
+    .map-fac-toast {
+      position: absolute; left: 14px; bottom: 14px; max-width: 340px;
+      background: var(--surface); border: 2px solid var(--primary);
+      border-radius: 16px; padding: 11px 14px; color: var(--text-1);
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      box-shadow: var(--shadow); z-index: 15;
+    }
+    .map-fac-toast.show { display: flex; }
+
+    .nav-drawer {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow);
+    }
+    .route-choice {
+      border: 1.5px solid var(--border); background: var(--surface-2);
+      border-radius: 16px; padding: 12px 14px; cursor: pointer; transition: 0.2s;
+    }
+    .route-choice.selected { border-color: var(--primary); background: var(--primary-soft); }
+
+    .step-list { display: flex; flex-direction: column; gap: 8px; }
+    .step-row {
+      display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+      border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 12.5px; font-weight: 700; color: var(--text-2);
+    }
+    .step-row.active { border-color: var(--primary); background: var(--primary-soft); color: var(--text-1); }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 8px; background: var(--surface);
+      border: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: center; font-size: 11px; font-weight: 900; flex-shrink: 0;
+    }
+    .step-row.active .step-num { background: var(--primary); color: #fff; border-color: var(--primary); }
+    body.dark .step-row.active .step-num { color: #15100c; }
+
+    .crowd-overlay {
+      position: fixed; inset: 0; background: rgba(21, 16, 12, 0.74);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+    }
+    .crowd-overlay.show { display: flex; }
+    .crowd-box {
+      background: var(--surface); color: var(--text-1); border-radius: 22px;
+      padding: 24px; width: 100%; max-width: 400px; border-top: 6px solid var(--red);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill {
+      border: 1px solid var(--border); background: var(--surface-2); padding: 8px 14px;
+      border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--text-1);
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    body.dark .pill.active { color: #15100c; }
+
+    .fac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+    .fac-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 18px;
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; transition: 0.2s;
+    }
+    .fac-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .fac-ico {
+      width: 42px; height: 42px; border-radius: 12px; background: var(--primary-soft);
+      color: var(--primary); display: flex; align-items: center; justify-content: center;
+    }
+
+    .chk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+    .chk-row {
+      display: flex; align-items: center; justify-content: space-between; padding: 15px;
+      border: 1.5px solid var(--border); border-radius: 16px; cursor: pointer; background: var(--surface-2);
+    }
+    .chk-row.done { background: var(--primary-soft); border-color: var(--primary); }
+    .chk-square {
+      width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--border);
       display: flex; align-items: center; justify-content: center; color: #fff;
     }
-    .check-item.done .check-box { background: var(--emerald); border-color: var(--emerald); }
+    .chk-row.done .chk-square { background: var(--primary); border-color: var(--primary); }
+    body.dark .chk-row.done .chk-square { color: #15100c; }
 
     .toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-      background: var(--charcoal); color: #fff; border: 1px solid var(--mint);
+      background: var(--primary-dark); color: #fff; border: 1px solid var(--border);
       padding: 11px 20px; border-radius: 999px; font-size: 13px; font-weight: 700;
-      display: none; z-index: 120; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      display: none; z-index: 120;
     }
+    body.dark .toast { background: var(--primary); color: #15100c; }
     .toast.show { display: block; }
 
-    @media (max-width: 900px) {
-      .bento-grid { grid-template-columns: 1fr; }
-      #view-map.active { grid-template-columns: 1fr; }
-      .map-panel { min-height: 440px; }
-      .map-viewport { min-height: 360px; }
-      .map-legend { display: none; }
-      .navbar { padding: 10px 14px; }
-      .landing-input-row { flex-direction: column; }
-      .landing-features { grid-template-columns: 1fr; }
+    @media (max-width: 960px) {
+      .boarding-ticket { grid-template-columns: 1fr; }
+      .ticket-main { border-inline-end: none; border-bottom: 2px dashed var(--border); padding: 20px; }
+      .ticket-grid { grid-template-columns: repeat(2, 1fr); }
+      .dash-2col { grid-template-columns: 1fr; }
+      #sec-map.active { grid-template-columns: 1fr; }
+      .portal-form { flex-direction: column; }
+      .main-header { padding: 12px 14px; }
+      .content-area { padding: 14px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- شاشة البداية -->
-  <section class="landing-screen" id="landingScreen">
-    <div class="landing-topbar">
-      <div class="brand-group">
-        <div class="brand-logo">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 1. شاشة البداية (العنوان الرئيسي AeroMap) -->
+  <section class="gate-portal" id="landingScreen">
+    <header class="portal-header">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/>
           </svg>
         </div>
         <div>
-          <div style="font-size:19px; font-weight:900; color:#fff;">AeroMap</div>
-          <div style="font-size:11.5px; color:#a7c4bd; font-weight:600;" data-i18n="brandSub">SkyTech Smart Terminal</div>
+          <div class="brand-name">AeroMap</div>
+          <div class="brand-sub" data-i18n="brandSub">Prince Naif Airport • Al-Qassim (ELQ)</div>
         </div>
       </div>
 
-      <button class="lang-btn" id="landingLangBtn" onclick="toggleLanguage()">العربية</button>
-    </div>
+      <div style="display:flex; gap:8px;">
+        <button class="tool-btn" onclick="toggleTheme()">
+          <span class="theme-ico"></span>
+          <span data-i18n="themeBtn">Dark Mode</span>
+        </button>
+        <button class="tool-btn" id="landingLangBtn" onclick="toggleLanguage()">العربية</button>
+      </div>
+    </header>
 
-    <div class="landing-center">
-      <div class="landing-card">
-        <div class="landing-badge">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-          <span data-i18n="landingBadge">Smart Virtual Airport Navigation</span>
+    <div class="portal-center">
+      <div class="portal-box">
+        <div class="portal-emblem">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><polygon points="10 14 16 8 14 14 10 14" fill="currentColor"/>
+          </svg>
         </div>
 
-        <h1 class="landing-title" data-i18n="landingTitle">Find Your Gate With Ease</h1>
-        <p class="landing-desc" data-i18n="landingDesc">
-          Enter your flight number to view your boarding pass details, explore the 3D terminal map, and avoid congested walkways.
+        <h1 class="portal-title">AeroMap</h1>
+        <p class="portal-sub" data-i18n="landingDesc">
+          Enter your flight number to view your boarding pass for Prince Naif Airport (ELQ), explore the terminal map, and avoid busy corridors.
         </p>
 
-        <label class="landing-label" for="landingFlightInput" data-i18n="landingInputLbl">Flight Number</label>
-        <div class="landing-input-row">
-          <input type="text" id="landingFlightInput" placeholder="e.g. SV123" autocomplete="off" />
-          <button class="landing-btn" onclick="searchFromLanding()">
+        <div class="portal-form">
+          <input type="text" id="landingFlightInput" placeholder="Flight Number (e.g. SV123)" autocomplete="off" />
+          <button class="btn-primary" onclick="searchFromLanding()">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <span data-i18n="landingSearchBtn">Find Flight</span>
+            <span data-i18n="landingBtn">Search</span>
           </button>
         </div>
 
-        <div class="landing-error" id="landingError">Flight not found. Please check your flight number.</div>
-        <div class="landing-hint" data-i18n="landingHint">Available demo flight: SV123</div>
-
-        <div class="landing-features">
-          <div class="lf-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
-            <span data-i18n="landingFeat1">3D Terminal Map</span>
-          </div>
-          <div class="lf-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
-            <span data-i18n="landingFeat2">Smart Crowd Alerts</span>
-          </div>
-          <div class="lf-item">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a2e27" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
-            <span data-i18n="landingFeat3">Airport Services</span>
-          </div>
-        </div>
+        <div class="portal-error" id="landingError">Flight not found.</div>
+        <div style="font-size:12px; color:var(--text-2); font-weight:600;" data-i18n="landingHint">Available demo flight: SV123 (Al-Qassim → Riyadh)</div>
       </div>
     </div>
   </section>
 
-  <!-- التطبيق الرئيسي -->
-  <div class="main-app" id="mainApp">
-    <header class="navbar">
-      <div class="brand-group">
-        <div class="brand-logo">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/>
-          </svg>
+  <!-- 2. التطبيق الرئيسي -->
+  <div class="app-wrap" id="mainApp">
+    <header class="main-header">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
         </div>
         <div>
-          <div class="brand-title">AeroMap</div>
-          <div class="brand-tag" data-i18n="brandSub">SkyTech Smart Terminal</div>
+          <div class="brand-name">AeroMap</div>
+          <div class="brand-sub" data-i18n="brandSub">Prince Naif Airport • Al-Qassim (ELQ)</div>
         </div>
       </div>
 
-      <nav class="nav-tabs">
-        <button class="tab-btn active" id="tab-home" onclick="switchTab('home')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          <span data-i18n="tabHome">Overview</span>
+      <nav class="top-tabs">
+        <button class="tab-link active" id="tab-home" onclick="switchTab('home')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+          <span data-i18n="tabHome">Boarding Pass</span>
         </button>
-        <button class="tab-btn" id="tab-map" onclick="switchTab('map')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-          <span data-i18n="tabMap">3D Terminal Map</span>
+        <button class="tab-link" id="tab-map" onclick="switchTab('map')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+          <span data-i18n="tabMap">Terminal Map</span>
         </button>
-        <button class="tab-btn" id="tab-services" onclick="switchTab('services')">
+        <button class="tab-link" id="tab-services" onclick="switchTab('services')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
           <span data-i18n="tabFac">Services</span>
         </button>
-        <button class="tab-btn" id="tab-checklist" onclick="switchTab('checklist')">
+        <button class="tab-link" id="tab-checklist" onclick="switchTab('checklist')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span data-i18n="tabCheck">Checklist</span>
         </button>
       </nav>
 
-      <div class="nav-right">
-        <div class="live-cd-pill">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/></svg>
-          <span id="navCountdown">--:--</span>
-        </div>
-        <button class="change-flight-btn" onclick="backToLanding()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <span data-i18n="changeFlightBtn">Change Flight</span>
+      <div class="header-tools">
+        <button class="tool-btn" onclick="toggleTheme()">
+          <span class="theme-ico"></span>
+          <span data-i18n="themeBtn">Dark Mode</span>
         </button>
-        <button class="lang-btn" id="langToggleBtn" onclick="toggleLanguage()">العربية</button>
+        <button class="tool-btn" id="langToggleBtn" onclick="toggleLanguage()">العربية</button>
+        <button class="tool-btn" onclick="backToLanding()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span data-i18n="changeFlightBtn">New Flight</span>
+        </button>
       </div>
     </header>
 
-    <main class="workspace">
+    <main class="content-area">
 
-      <!-- 1. تفاصيل الرحلة -->
-      <section class="view-section active" id="view-home">
-        <div class="bento-grid">
-          <div class="card">
-            <div class="boarding-pass">
-              <div class="bp-top">
-                <div>
-                  <div style="font-size:11px; color:#a7c4bd; font-weight:700;" data-i18n="boardingPassLbl">DIGITAL BOARDING PASS</div>
-                  <div style="font-size:20px; font-weight:900; margin-top:2px;" id="bpFlightTitle">--</div>
-                </div>
-                <div class="bp-status" id="bpStatus">--</div>
+      <!-- 1. تذكرة الصعود (بدون أبراج) -->
+      <section class="section active" id="sec-home">
+        <div class="boarding-ticket">
+          <div class="ticket-main">
+            <div class="ticket-head">
+              <div class="airline-pill">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="color:var(--primary);"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                <span id="fAirlineLbl">Saudia • SV123</span>
+              </div>
+              <div style="font-size:12px; color:var(--text-2); font-weight:700;" data-i18n="airportName">Prince Naif Airport — Al-Qassim</div>
+              <div class="status-pill" id="fStatus">On Time</div>
+            </div>
+
+            <div class="ticket-route">
+              <div>
+                <div class="city-code" id="fFromCode">ELQ</div>
+                <div class="city-name" id="fFromCity">Al-Qassim</div>
               </div>
 
-              <div class="bp-route">
-                <div>
-                  <div class="bp-code" id="fFromCode">--</div>
-                  <div class="bp-city" id="fFromCity">--</div>
+              <div class="route-connector">
+                <div class="connector-track">
+                  <span class="connector-plane">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                  </span>
                 </div>
-                <div class="bp-mid">
-                  <div class="bp-line">
-                    <span class="bp-plane">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
-                      </svg>
-                    </span>
-                  </div>
-                  <div style="font-size:12px; color:var(--text-muted); font-weight:700;" id="fDuration">--</div>
-                </div>
-                <div style="text-align: end;">
-                  <div class="bp-code" id="fToCode">--</div>
-                  <div class="bp-city" id="fToCity">--</div>
-                </div>
+                <div style="font-size:12px; color:var(--text-2); font-weight:700;" id="fDuration">1h 05m</div>
               </div>
 
-              <div class="bp-details">
-                <div><div class="bp-lbl" data-i18n="terminal">Terminal</div><div class="bp-val" id="fTerminal">-</div></div>
-                <div><div class="bp-lbl" data-i18n="gate">Gate</div><div class="bp-val gate-accent" id="fGate">-</div></div>
-                <div><div class="bp-lbl" data-i18n="seat">Seat</div><div class="bp-val" id="fSeat">-</div></div>
-                <div><div class="bp-lbl" data-i18n="boarding">Boarding</div><div class="bp-val" id="fBoarding">-</div></div>
-                <div><div class="bp-lbl" data-i18n="departs">Departure</div><div class="bp-val" id="fDeparts">-</div></div>
-                <div><div class="bp-lbl" data-i18n="airline">Airline</div><div class="bp-val" id="fAirline">-</div></div>
+              <div style="text-align: end;">
+                <div class="city-code" id="fToCode">RUH</div>
+                <div class="city-name" id="fToCity">Riyadh</div>
               </div>
+            </div>
 
-              <div class="bp-footer">
-                <svg width="130" height="28" viewBox="0 0 130 28" fill="#171c1a">
-                  <rect x="0" y="2" width="3" height="24"/><rect x="5" y="2" width="1" height="24"/>
-                  <rect x="9" y="2" width="4" height="24"/><rect x="16" y="2" width="2" height="24"/>
-                  <rect x="21" y="2" width="5" height="24"/><rect x="29" y="2" width="2" height="24"/>
-                  <rect x="34" y="2" width="3" height="24"/><rect x="40" y="2" width="1" height="24"/>
-                  <rect x="44" y="2" width="4" height="24"/><rect x="52" y="2" width="2" height="24"/>
-                  <rect x="57" y="2" width="3" height="24"/><rect x="64" y="2" width="5" height="24"/>
-                  <rect x="72" y="2" width="2" height="24"/><rect x="77" y="2" width="4" height="24"/>
-                  <rect x="84" y="2" width="1" height="24"/><rect x="88" y="2" width="3" height="24"/>
-                  <rect x="94" y="2" width="5" height="24"/><rect x="102" y="2" width="2" height="24"/>
-                  <rect x="108" y="2" width="4" height="24"/><rect x="115" y="2" width="2" height="24"/>
-                  <rect x="120" y="2" width="3" height="24"/><rect x="126" y="2" width="2" height="24"/>
-                </svg>
-                <button class="btn-primary" onclick="switchTab('map')">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-                  <span id="navBtnText">Open 3D Terminal Map</span>
-                </button>
-              </div>
+            <div class="ticket-grid">
+              <div class="t-field"><div class="t-lbl" data-i18n="terminal">Terminal</div><div class="t-val" id="fTerminal">1</div></div>
+              <div class="t-field gate-box"><div class="t-lbl" data-i18n="gate">Gate</div><div class="t-val" id="fGate">6</div></div>
+              <div class="t-field"><div class="t-lbl" data-i18n="seat">Seat</div><div class="t-val" id="fSeat">14A</div></div>
+              <div class="t-field"><div class="t-lbl" data-i18n="boarding">Boarding</div><div class="t-val" id="fBoarding">7:30 PM</div></div>
+              <div class="t-field"><div class="t-lbl" data-i18n="departs">Departure</div><div class="t-val" id="fDeparts">8:05 PM</div></div>
+              <div class="t-field"><div class="t-lbl" data-i18n="airline">Airline</div><div class="t-val" id="fAirline">Saudia</div></div>
             </div>
           </div>
 
-          <div class="side-stack">
-            <div class="cd-widget">
-              <div>
-                <div style="font-size:12px; color:#a7c4bd; font-weight:700;" data-i18n="boardingIn">Boarding Countdown</div>
-                <div class="cd-big" id="homeCountdown">--:--</div>
-                <div style="font-size:12px; color:#cbd5e1; margin-top:4px;" id="cdGateLabel">--</div>
-              </div>
-              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8">
-                <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>
-              </svg>
+          <div class="ticket-stub">
+            <div>
+              <div style="font-size:11px; color:var(--text-2); font-weight:800; text-transform:uppercase;" data-i18n="boardingPassStub">BOARDING STUB</div>
+              <div style="font-size:13px; font-weight:800; margin-top:4px;" id="cdGateLabel">Gate 6 • North Wing</div>
             </div>
 
-            <div class="card">
-              <h3 style="font-size:15px; font-weight:800; margin-bottom:10px;" data-i18n="smartSummaryTitle">Terminal & Route Readiness</h3>
-              <div class="quick-stat-row">
-                <div class="mini-stat">
-                  <div style="font-size:11px; color:var(--text-muted); font-weight:700;" data-i18n="estWalk">Est. Walk</div>
-                  <div style="font-size:20px; font-weight:800; color:var(--pine-dark); margin-top:3px;">6 min</div>
-                  <div style="font-size:11px; color:var(--emerald); font-weight:700;">430 m</div>
+            <div class="stub-cd-ring">
+              <div class="stub-cd-time" id="homeCountdown">31:39</div>
+              <div class="stub-cd-lbl" data-i18n="toBoard">To Board</div>
+            </div>
+
+            <svg width="140" height="30" viewBox="0 0 140 30" fill="currentColor" style="color:var(--text-1); opacity:0.8;">
+              <rect x="0" y="2" width="3" height="26"/><rect x="6" y="2" width="1.5" height="26"/>
+              <rect x="10" y="2" width="4" height="26"/><rect x="17" y="2" width="2" height="26"/>
+              <rect x="22" y="2" width="5" height="26"/><rect x="30" y="2" width="2" height="26"/>
+              <rect x="35" y="2" width="3" height="26"/><rect x="42" y="2" width="1.5" height="26"/>
+              <rect x="46" y="2" width="4" height="26"/><rect x="54" y="2" width="2" height="26"/>
+              <rect x="60" y="2" width="3" height="26"/><rect x="67" y="2" width="5" height="26"/>
+              <rect x="75" y="2" width="2" height="26"/><rect x="81" y="2" width="4" height="26"/>
+              <rect x="88" y="2" width="1.5" height="26"/><rect x="93" y="2" width="3" height="26"/>
+              <rect x="99" y="2" width="5" height="26"/><rect x="108" y="2" width="2" height="26"/>
+              <rect x="114" y="2" width="4" height="26"/><rect x="122" y="2" width="2" height="26"/>
+              <rect x="128" y="2" width="3" height="26"/><rect x="134" y="2" width="3" height="26"/>
+            </svg>
+
+            <button class="btn-primary" style="width:100%;" onclick="switchTab('map')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+              <span data-i18n="openMapBtn">Launch Terminal Map</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="dash-2col">
+          <div class="dash-card">
+            <div>
+              <div style="font-size:12px; font-weight:800; color:var(--text-2); text-transform:uppercase;" data-i18n="crowdCardTitle">Corridor & Route Status</div>
+              <div style="margin-top:12px; display:flex; flex-direction:column; gap:10px;">
+                <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="font-size:13px;" data-i18n="routeA">Route A (Central Plaza)</strong>
+                  <span style="font-size:12px; font-weight:800; color:var(--gold);">Yellow - Medium</span>
                 </div>
-                <div class="mini-stat">
-                  <div style="font-size:11px; color:var(--text-muted); font-weight:700;" data-i18n="chkQuick">Checklist</div>
-                  <div style="font-size:20px; font-weight:800; color:var(--pine-dark); margin-top:3px;" id="homeChkPct">0%</div>
-                  <div style="font-size:11px; color:var(--amber); font-weight:700; cursor:pointer;" onclick="switchTab('checklist')" data-i18n="manageChk">Update items →</div>
+                <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="font-size:13px;" data-i18n="routeB">Route B (Restaurant Walkway)</strong>
+                  <span style="font-size:12px; font-weight:800; color:var(--olive);">Green - Low</span>
                 </div>
               </div>
-              <p style="font-size:12.5px; color:var(--text-muted); margin-top:12px; line-height:1.5;" data-i18n="tipText">
-                AeroMap monitors virtual corridor congestion in real time and automatically suggests an alternative route if crowding exceeds 70%.
+            </div>
+            <p style="font-size:12.5px; color:var(--text-2); line-height:1.5;" data-i18n="tipText">
+              AeroMap monitors Al-Qassim terminal corridors and reroutes you past Al-Qassim Kitchen if central crowding exceeds 70%.
+            </p>
+          </div>
+
+          <div class="dash-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:12px; font-weight:800; color:var(--text-2); text-transform:uppercase;" data-i18n="chkQuick">Travel Readiness</span>
+                <strong style="color:var(--primary); font-size:18px;" id="homeChkPct">0%</strong>
+              </div>
+              <p style="font-size:13px; color:var(--text-2); margin-top:10px; line-height:1.55;" data-i18n="chkQuickDesc">
+                Verify your Passport, Boarding Pass, ID, and Luggage before heading to Gate 6.
               </p>
             </div>
+            <button class="tool-btn" style="width:100%; justify-content:center; padding:12px;" onclick="switchTab('checklist')">
+              <span data-i18n="manageChk">Open Travel Checklist</span>
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- 2. الخريطة التفاعلية -->
-      <section class="view-section" id="view-map">
-        <div class="map-panel">
-          <div class="map-header">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span style="background:rgba(52,211,153,0.16); color:var(--mint); padding:4px 10px; border-radius:8px;" id="mapFlightLabel">--</span>
-              <span id="mapGateLabel">--</span>
+      <!-- 2. الخريطة المعمارية بدرجات البني -->
+      <section class="section" id="sec-map">
+        <div class="map-frame">
+          <div class="map-toolbar">
+            <div class="toolbar-group">
+              <button class="map-btn" onclick="zoomMap(0.14)">+</button>
+              <button class="map-btn" onclick="zoomMap(-0.14)">−</button>
+              <button class="map-btn active" id="btn3D" onclick="toggle3D()">3D</button>
+              <button class="map-btn" onclick="rotateMap()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span data-i18n="rotateBtn">Rotate</span>
+              </button>
+              <button class="map-btn" onclick="recenterMap()" data-i18n="centerBtn">Center</button>
             </div>
-            <button onclick="resetNavigation()" style="background:rgba(255,255,255,0.1); border:none; color:#fff; padding:6px 12px; border-radius:9px; cursor:pointer; font-size:12px; font-weight:700; display:flex; align-items:center; gap:5px;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-              <span data-i18n="resetBtn">Reset</span>
-            </button>
+
+            <div class="toolbar-group">
+              <button class="map-btn active" id="btnSpeedSlow" onclick="setWalkSpeed('slow')" data-i18n="slowWalkBtn">Slow Walk</button>
+              <button class="map-btn" id="btnSpeedNorm" onclick="setWalkSpeed('normal')" data-i18n="normWalkBtn">Normal</button>
+              <button class="map-btn" onclick="resetNavigation()" data-i18n="resetBtn">Reset</button>
+            </div>
           </div>
 
-          <div class="map-viewport" id="mapViewport">
-            <div class="loc-chip">
-              <span class="pulse-dot"></span>
-              <span>You are here • Security Checkpoint B • ±1.8 m</span>
-            </div>
-
-            <div class="map-legend">
-              <div class="leg-item"><span class="leg-dot" style="background:#f59e0b;"></span> Route A</div>
-              <div class="leg-item"><span class="leg-dot" style="background:#10b981;"></span> Route B</div>
-              <div class="leg-item"><span class="leg-dot" style="background:#ef4444;"></span> High Crowd</div>
-            </div>
-
-            <div class="map-controls">
-              <button class="map-ctrl-btn" onclick="resetCameraAngle()" title="Compass">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <polygon points="12,2 15,12 12,10 9,12" fill="#dc2626"/>
-                  <polygon points="12,22 15,12 12,14 9,12" fill="#64748b"/>
-                </svg>
-              </button>
-              <button class="map-ctrl-btn" onclick="zoomMap(0.14)" title="Zoom In">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-              </button>
-              <button class="map-ctrl-btn" onclick="zoomMap(-0.14)" title="Zoom Out">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg>
-              </button>
-              <button class="map-ctrl-btn active" id="btn3D" onclick="toggle3D()">3D</button>
-              <button class="map-ctrl-btn" onclick="rotateMap()" title="Rotate">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-              </button>
-              <button class="map-ctrl-btn" onclick="recenterMap()" title="Center">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-              </button>
-            </div>
-
-            <div class="map-fac-card" id="mapFacCard">
+          <div class="map-canvas-box" id="mapViewport">
+            <div class="map-fac-toast" id="mapFacCard">
               <div>
-                <div style="font-size:13.5px; font-weight:800; color:var(--mint);" id="mapFacTitle">Qahwa House</div>
-                <div style="font-size:11.5px; color:#cbd5e1;" id="mapFacSub">Duty-Free Plaza • ~160 m (3 min)</div>
+                <div style="font-size:13.5px; font-weight:800; color:var(--primary);" id="mapFacTitle">Al-Qassim Kitchen</div>
+                <div style="font-size:11.5px; color:var(--text-2);" id="mapFacSub">Restaurant Walkway • ~160 m</div>
               </div>
-              <button onclick="closeMapFacCard()" style="background:rgba(255,255,255,0.14); border:none; color:#fff; width:26px; height:26px; border-radius:50%; cursor:pointer; font-weight:800;">×</button>
+              <button onclick="closeMapFacCard()" style="background:var(--surface-2); border:none; color:var(--text-1); width:26px; height:26px; border-radius:50%; cursor:pointer; font-weight:800;">×</button>
             </div>
-
             <canvas id="airportCanvas"></canvas>
+          </div>
+
+          <div class="map-status-bar">
+            <span id="walkStatusLabel">Ready at Security Screening Hall (ELQ)</span>
+            <div style="display:flex; gap:14px; color:var(--text-2);">
+              <span id="walkDistRemain">380 m remaining</span>
+              <span style="color:var(--primary);" id="mapGateChip">Gate 6</span>
+            </div>
           </div>
         </div>
 
-        <aside class="map-sidebar">
+        <aside class="nav-drawer">
           <div>
-            <div style="font-size:16px; font-weight:800; color:var(--pine-dark);" id="sheetTitle">Route to Gate</div>
-            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" data-i18n="mapHint">Click any pin on the 3D map to inspect nearby services.</div>
+            <h3 style="font-size:16px; font-weight:900;" data-i18n="navTitle">Gate Navigation</h3>
+            <p style="font-size:12px; color:var(--text-2); margin-top:2px;" data-i18n="mapHint">Click any facility icon on the map for distance details.</p>
           </div>
 
-          <div class="route-card selected" id="optRouteA" onclick="selectRoute('A')">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="font-size:13px;" data-i18n="routeA">Route A (Main)</strong>
-              <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">430 m</span>
+          <div class="route-choice selected" id="optRouteA" onclick="selectRoute('A')">
+            <div style="display:flex; justify-content:space-between;">
+              <strong style="font-size:13px;" data-i18n="routeA">Route A (Central Plaza)</strong>
+              <span style="font-size:11.5px; font-weight:700; color:var(--text-2);">380 m</span>
             </div>
-            <div style="font-size:22px; font-weight:900; color:var(--pine-dark); margin-top:4px;" id="routeATime">6 min</div>
-            <div style="font-size:11.5px; color:var(--text-muted);" data-i18n="viaDutyFree">via Duty-Free Plaza</div>
-            <div class="crowd-bar"><div class="crowd-fill" id="barA" style="width:48%; background:var(--amber-light);"></div></div>
-            <div style="font-size:11.5px; font-weight:700; color:var(--amber);" id="lblCrowdA">Yellow - Moderate</div>
-          </div>
-
-          <div class="route-card" id="optRouteB" onclick="selectRoute('B')">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="font-size:13px;" data-i18n="routeB">Route B (Alternative)</strong>
-              <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">580 m</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+              <strong style="font-size:18px;" id="routeATime">5 min</strong>
+              <span style="font-size:11.5px; font-weight:800; color:var(--gold);" id="lblCrowdA">Yellow - Medium</span>
             </div>
-            <div style="font-size:22px; font-weight:900; color:var(--pine-dark); margin-top:4px;">8 min</div>
-            <div style="font-size:11.5px; color:var(--text-muted);" data-i18n="viaEast">via East Walkway</div>
-            <div class="crowd-bar"><div class="crowd-fill" id="barB" style="width:24%; background:var(--emerald);"></div></div>
-            <div style="font-size:11.5px; font-weight:700; color:var(--emerald);" id="lblCrowdB">Green - Low</div>
           </div>
 
-          <button class="btn-primary" style="width:100%; padding:14px; margin-top:auto;" id="btnStartWalk" onclick="startWalkSimulation()">
+          <div class="route-choice" id="optRouteB" onclick="selectRoute('B')">
+            <div style="display:flex; justify-content:space-between;">
+              <strong style="font-size:13px;" data-i18n="routeB">Route B (Restaurant Walkway)</strong>
+              <span style="font-size:11.5px; font-weight:700; color:var(--text-2);">490 m</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+              <strong style="font-size:18px;">7 min</strong>
+              <span style="font-size:11.5px; font-weight:800; color:var(--olive);" id="lblCrowdB">Green - Low</span>
+            </div>
+          </div>
+
+          <div class="step-list">
+            <div class="step-row active" id="step0"><div class="step-num">1</div><span data-i18n="st1">Exit Security Screening Hall</span></div>
+            <div class="step-row" id="step1"><div class="step-num">2</div><span data-i18n="st2">Pass Central Plaza & Cafes</span></div>
+            <div class="step-row" id="step2"><div class="step-num">3</div><span data-i18n="st3">Walk via Restaurant & Palm Garden</span></div>
+            <div class="step-row" id="step3"><div class="step-num">4</div><span id="stepGateTxt">Arrive at Gate 6</span></div>
+          </div>
+
+          <button class="btn-primary" style="width:100%; margin-top:auto; padding:14px;" id="btnStartWalk" onclick="startWalkSimulation()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span id="startWalkTxt" data-i18n="startNavBtn">Start Navigation - Route A</span>
+            <span data-i18n="startNavBtn">Start Walking</span>
           </button>
         </aside>
       </section>
 
-      <!-- 3. خدمات المطار -->
-      <section class="view-section" id="view-services">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-            <h2 style="font-size:20px; font-weight:800; color:var(--pine-dark);" data-i18n="facTitle">Airport Services & Facilities</h2>
-            <input type="text" id="facSearch" placeholder="Search cafe, prayer, ATM..." oninput="renderFacilities()"
-              style="border:1.5px solid var(--border); border-radius:12px; padding:9px 14px; font-size:13px; width:260px; outline:none;" />
+      <!-- 3. دليل الخدمات -->
+      <section class="section" id="sec-services">
+        <div class="dash-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <h2 style="font-size:20px; font-weight:900;" data-i18n="facTitle">Al-Qassim Airport Services</h2>
+            <input type="text" id="facSearch" placeholder="Search cafe, prayer, restaurant..." oninput="renderFacilities()"
+              style="border:1.5px solid var(--border); background:var(--surface-2); color:var(--text-1); border-radius:12px; padding:9px 14px; font-size:13px; width:260px; outline:none;" />
           </div>
 
           <div class="filter-pills" id="facPills">
@@ -644,26 +694,26 @@
             <button class="pill" onclick="filterFac('medical', this)" data-i18n="medical">Medical</button>
           </div>
 
-          <div class="facilities-grid" id="facilitiesList"></div>
+          <div class="fac-grid" id="facilitiesList"></div>
         </div>
       </section>
 
       <!-- 4. قائمة المسافر -->
-      <section class="view-section" id="view-checklist">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <section class="section" id="sec-checklist">
+        <div class="dash-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
             <div>
-              <h2 style="font-size:20px; font-weight:800; color:var(--pine-dark);" data-i18n="checklistTitle">My Travel Checklist</h2>
-              <p style="font-size:13px; color:var(--text-muted);" data-i18n="checklistDesc">Verify your travel documents and essentials before boarding.</p>
+              <h2 style="font-size:20px; font-weight:900;" data-i18n="checklistTitle">My Travel Checklist</h2>
+              <p style="font-size:13px; color:var(--text-2); margin-top:4px;" data-i18n="checklistDesc">Verify your travel documents and essentials before boarding.</p>
             </div>
-            <div style="font-size:24px; font-weight:900; color:var(--emerald);" id="chkProgressText">0%</div>
+            <div style="font-size:26px; font-weight:900; color:var(--primary);" id="chkProgressText">0%</div>
           </div>
 
-          <div style="height:10px; background:#e5e7eb; border-radius:99px; overflow:hidden;">
-            <div id="chkProgressBar" style="height:100%; background:var(--emerald); width:0%; transition:width 0.3s;"></div>
+          <div style="height:10px; background:var(--surface-2); border:1px solid var(--border); border-radius:99px; overflow:hidden;">
+            <div id="chkProgressBar" style="height:100%; background:var(--primary); width:0%; transition:width 0.3s;"></div>
           </div>
 
-          <div class="checklist-grid" id="checklistItems"></div>
+          <div class="chk-grid" id="checklistItems"></div>
         </div>
       </section>
 
@@ -671,17 +721,17 @@
   </div>
 
   <!-- نافذة تنبيه الازدحام -->
-  <div class="crowd-alert-overlay" id="crowdAlertModal">
-    <div class="alert-modal">
-      <div class="alert-title">
+  <div class="crowd-overlay" id="crowdAlertModal">
+    <div class="crowd-box">
+      <div style="color:var(--red); font-size:17px; font-weight:800; display:flex; align-items:center; gap:8px; margin-bottom:8px;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <span data-i18n="alertTitle">Crowd Alert</span>
       </div>
-      <div class="alert-desc" id="alertDescText">High congestion detected ahead (92%). An alternative route is available.</div>
-      <div class="auto-timer" id="autoSwitchText">Auto-switching in 2s...</div>
-      <div class="alert-actions">
-        <button class="btn-switch" onclick="confirmSwitchRoute()" data-i18n="switchNow">Switch Now</button>
-        <button class="btn-keep" onclick="keepCurrentRoute()" data-i18n="keepRoute">Keep Route</button>
+      <div style="font-size:14px; line-height:1.55; margin-bottom:10px;" id="alertDescText">High congestion detected ahead (92%). Alternative route via Al-Qassim Kitchen is available.</div>
+      <div style="font-size:12.5px; font-weight:800; color:var(--gold); margin-bottom:16px;" id="autoSwitchText">Auto-switching in 2s...</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button onclick="confirmSwitchRoute()" style="background:var(--primary); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:700; cursor:pointer;" data-i18n="switchNow">Switch Now</button>
+        <button onclick="keepCurrentRoute()" style="background:var(--surface-2); color:var(--text-1); border:1px solid var(--border); padding:12px; border-radius:12px; font-weight:700; cursor:pointer;" data-i18n="keepRoute">Keep Route</button>
       </div>
     </div>
   </div>
@@ -690,11 +740,14 @@
 
 <script>
   let lang = "en";
+  let isDark = false;
   let flightLoaded = false;
+  let walkSpeedMode = "slow";
   let currentFlight = {
-    airline: "Saudia", from: "Riyadh", to: "Jeddah", from_code: "RUH", to_code: "JED",
-    terminal: "5", gate: "26", boarding: "7:30 PM", departure: "8:05 PM", seat: "14A",
-    status: "On Time", duration: "1h 45m", countdown_sec: 1899
+    airline: "Saudia", from: "Al-Qassim", to: "Riyadh", from_code: "ELQ", to_code: "RUH",
+    airport: "Prince Naif Airport - Al-Qassim", terminal: "1", gate: "6",
+    boarding: "7:30 PM", departure: "8:05 PM", seat: "14A",
+    status: "On Time", duration: "1h 05m", countdown_sec: 1899
   };
   let localChecklist = { "Passport": false, "Boarding Pass": false, "ID": false, "Luggage": false };
   let countdownSec = 0;
@@ -702,49 +755,47 @@
   let facFilter = "all";
   let autoSwitchTimer = null;
 
+  const SUN_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+  const MOON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+  function updateThemeUI() {
+    document.body.classList.toggle("dark", isDark);
+    document.querySelectorAll(".theme-ico").forEach(el => el.innerHTML = isDark ? SUN_SVG : MOON_SVG);
+    const label = isDark ? I18N[lang].themeLight : I18N[lang].themeDark;
+    document.querySelectorAll("[data-i18n='themeBtn']").forEach(el => el.textContent = label);
+  }
+  function toggleTheme() { isDark = !isDark; updateThemeUI(); }
+
   const landingInput = document.getElementById("landingFlightInput");
-  landingInput.addEventListener("keydown", e => {
-    if (e.key === "Enter") searchFromLanding();
-  });
+  landingInput.addEventListener("keydown", e => { if (e.key === "Enter") searchFromLanding(); });
 
   async function searchFromLanding() {
     const num = landingInput.value.trim().toUpperCase();
     const errBox = document.getElementById("landingError");
     errBox.classList.remove("show");
-
     if (!num) {
       errBox.textContent = lang === "ar" ? "الرجاء إدخال رقم الرحلة أولاً." : "Please enter a flight number first.";
-      errBox.classList.add("show");
-      return;
+      errBox.classList.add("show"); return;
     }
 
-    let foundFlight = null;
-    let foundNum = num;
-
+    let foundFlight = null, foundNum = num;
     try {
       const res = await fetch(`/api/flight?number=${encodeURIComponent(num)}`);
       const data = await res.json();
-      if (data.found) {
-        foundFlight = data.flight;
-        foundNum = data.number;
-      }
+      if (data.found) { foundFlight = data.flight; foundNum = data.number; }
     } catch (e) {
       if (num === "SV123") foundFlight = currentFlight;
     }
 
     if (!foundFlight) {
-      errBox.textContent = lang === "ar"
-        ? "لم يتم العثور على الرحلة! تأكد من الرقم (مثال: SV123)."
-        : "Flight not found! Please check the number (e.g. SV123).";
-      errBox.classList.add("show");
-      return;
+      errBox.textContent = lang === "ar" ? "لم يتم العثور على الرحلة! تأكد من الرقم (مثال: SV123)." : "Flight not found! Please check the number (e.g. SV123).";
+      errBox.classList.add("show"); return;
     }
 
     currentFlight = foundFlight;
     flightLoaded = true;
     applyFlightToUI(foundNum, currentFlight);
     resetNavigation();
-
     document.getElementById("landingScreen").classList.add("hidden");
     document.getElementById("mainApp").classList.add("active");
     switchTab("home");
@@ -753,20 +804,16 @@
   }
 
   function backToLanding() {
-    flightLoaded = false;
-    isWalking = false;
-    clearInterval(autoSwitchTimer);
+    flightLoaded = false; isWalking = false; clearInterval(autoSwitchTimer);
     document.getElementById("mainApp").classList.remove("active");
     document.getElementById("landingScreen").classList.remove("hidden");
     document.getElementById("landingError").classList.remove("show");
-    landingInput.value = "";
-    landingInput.focus();
+    landingInput.value = ""; landingInput.focus();
   }
 
   function applyFlightToUI(flightNum, f) {
     countdownSec = f.countdown_sec || 1899;
-    document.getElementById("bpFlightTitle").textContent = `${flightNum} • ${f.airline}`;
-    document.getElementById("bpStatus").textContent = f.status;
+    document.getElementById("fAirlineLbl").textContent = `${f.airline} • ${flightNum}`;
     document.getElementById("fFromCode").textContent = f.from_code;
     document.getElementById("fFromCity").textContent = f.from;
     document.getElementById("fToCode").textContent = f.to_code;
@@ -774,21 +821,20 @@
     document.getElementById("fDuration").textContent = f.duration;
     document.getElementById("fTerminal").textContent = f.terminal;
     document.getElementById("fGate").textContent = f.gate;
+    document.getElementById("fSeat").textContent = f.seat;
     document.getElementById("fBoarding").textContent = f.boarding;
     document.getElementById("fDeparts").textContent = f.departure;
-    document.getElementById("fSeat").textContent = f.seat;
     document.getElementById("fAirline").textContent = f.airline;
-
-    document.getElementById("cdGateLabel").textContent = `Gate ${f.gate} • Pier C`;
-    document.getElementById("mapFlightLabel").textContent = flightNum;
-    document.getElementById("mapGateLabel").textContent = `Gate ${f.gate} • Terminal ${f.terminal}`;
-    document.getElementById("sheetTitle").textContent = (lang === "ar" ? "الطريق إلى البوابة " : "Route to Gate ") + f.gate;
+    document.getElementById("fStatus").textContent = f.status;
+    document.getElementById("cdGateLabel").textContent = `Gate ${f.gate} • North Wing`;
+    document.getElementById("mapGateChip").textContent = `Gate ${f.gate}`;
+    document.getElementById("stepGateTxt").textContent = (lang === "ar" ? "الوصول إلى بوابة " : "Arrive at Gate ") + f.gate;
   }
 
   function switchTab(tab) {
-    document.querySelectorAll(".view-section").forEach(p => p.classList.remove("active"));
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.getElementById(`view-${tab}`).classList.add("active");
+    document.querySelectorAll(".section").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-link").forEach(b => b.classList.remove("active"));
+    document.getElementById(`sec-${tab}`).classList.add("active");
     document.getElementById(`tab-${tab}`).classList.add("active");
     if (tab === "map") setTimeout(resizeMapCanvas, 15);
   }
@@ -796,66 +842,83 @@
   const canvas = document.getElementById("airportCanvas");
   const ctx = canvas.getContext("2d");
 
-  let is3D = true, tilt = 1.0, targetTilt = 1.0;
-  let camRot = -0.45, targetRot = -0.45;
-  let mapZoom = 1.08, panX = 0, panY = 18;
+  let is3D = true, tilt = 0.85, targetTilt = 0.85;
+  let camRot = -0.32, targetRot = -0.32;
+  let mapZoom = 1.05, panX = 0, panY = 14;
   let isDragging = false, dragStart = { x: 0, y: 0 }, movedDist = 0;
 
   let crowdAlertTriggered = false, showCrowdZone = false, isWalking = false;
   let selectedFacId = null;
-  let travelerPos = { x: -20, y: 170 };
+  let travelerPos = { x: -6, y: 170 };
+  let breadcrumbs = [];
   let pinScreenHitboxes = [];
 
   const WORLD_PATH_A = [
-    { x: -20, y: 170 }, { x: -20, y: 105 }, { x: -12, y: 42 },
-    { x: 0, y: -38 }, { x: 26, y: -122 }, { x: 112, y: -165 }
+    { x: -6, y: 170 }, { x: -6, y: 102 }, { x: -6, y: 14 },
+    { x: -6, y: -24 }, { x: -6, y: -110 }, { x: 112, y: -162 }
   ];
   const WORLD_PATH_B = [
-    { x: -20, y: 170 }, { x: 158, y: 145 }, { x: 174, y: 20 },
-    { x: 174, y: -105 }, { x: 112, y: -165 }
+    { x: -6, y: 170 }, { x: -6, y: 102 }, { x: 88, y: 102 },
+    { x: 88, y: 14 }, { x: 88, y: -24 }, { x: 88, y: -112 }, { x: 112, y: -162 }
   ];
 
   const AMBIENT_PEOPLE = [
-    { x: -135, y: 45, dx: 0.25, dy: 0.1 }, { x: 14, y: -96, dx: -0.22, dy: 0.14 },
-    { x: 170, y: -25, dx: 0, dy: 0.34 }, { x: -50, y: 92, dx: 0.2, dy: -0.15 },
-    { x: 75, y: -145, dx: -0.25, dy: 0.05 }, { x: -95, y: -135, dx: 0.2, dy: 0.1 }
+    { x: -135, y: 45, dx: 0.14, dy: 0.05 }, { x: 14, y: -96, dx: -0.12, dy: 0.08 },
+    { x: 88, y: -40, dx: 0, dy: 0.18 }, { x: -50, y: 92, dx: 0.12, dy: -0.09 },
+    { x: 75, y: -145, dx: -0.14, dy: 0.04 }
   ];
 
   const CROWD_CLUSTER = Array.from({ length: 18 }, (_, i) => ({
-    x: -18 + (i % 6) * 7,
-    y: -30 + Math.floor(i / 6) * 8,
-    phase: i * 0.6
+    x: -22 + (i % 6) * 7, y: -32 + Math.floor(i / 6) * 8, phase: i * 0.6
   }));
 
+  const LIGHT_PAL = {
+    apron: "#dfd5c8", floor: "#faf6f0", floorStroke: "#cbbba8", grid: "rgba(75,50,34,0.05)",
+    baseTop: "#eadfd1", baseSide: "#c9b7a2", scannerTop: "#8d7765", scannerSide: "#635143",
+    gardenTop: "#e2ead6", gardenSide: "#b8c9a3", labelCol: "#4b3222",
+    routeA: "#6f4e37", routeB: "#4d6b3c", routeDim: "rgba(109,89,75,0.28)",
+    plane: "#fffdfb", planeStroke: "#7d6856", gateIdle: "#6d594b", taxi: "rgba(109,89,75,0.4)",
+    dot: "#4b3222"
+  };
+  const DARK_PAL = {
+    apron: "#110c09", floor: "#1c1510", floorStroke: "#3c2e24", grid: "rgba(255,255,255,0.04)",
+    baseTop: "#291f18", baseSide: "#18120e", scannerTop: "#5c493b", scannerSide: "#3b2d23",
+    gardenTop: "#1d2b1a", gardenSide: "#111a0f", labelCol: "#dfd0c1",
+    routeA: "#cba07e", routeB: "#87a86b", routeDim: "rgba(182,161,143,0.25)",
+    plane: "#e6d7c8", planeStroke: "#6d594b", gateIdle: "#4a3a2f", taxi: "rgba(182,161,143,0.3)",
+    dot: "#f6efe8"
+  };
+
   const BUILDINGS = [
-    { layer: 0, x: -165, y: 132, w: 295, d: 68, h: 6, z0: 0, top: "#25312e", side: "#18211e", label: "SECURITY CHECKPOINT B", labelY: 188 },
-    { layer: 0, x: -198, y: 8, w: 105, d: 102, h: 6, z0: 0, top: "#293632", side: "#1b2421", label: "MAIN HALL", labelX: -145, labelY: 98 },
-    { layer: 0, x: 88, y: -50, w: 66, d: 96, h: 6, z0: 0, top: "#144939", side: "#0c2e24", label: "NAJD GARDEN", isGarden: true },
-    { layer: 0, x: -95, y: -190, w: 245, d: 72, h: 6, z0: 0, top: "#273430", side: "#1a2320", label: "PIER C CONCOURSE", labelX: 22, labelY: -128 },
+    { layer: 0, x: -165, y: 132, w: 295, d: 68, h: 6, z0: 0, role: "base", label: "SECURITY HALL", labelY: 188 },
+    { layer: 0, x: -198, y: 8, w: 105, d: 102, h: 6, z0: 0, role: "base", label: "DEPARTURE ATRIUM", labelX: -145, labelY: 98 },
+    { layer: 0, x: 104, y: -48, w: 62, d: 96, h: 6, z0: 0, role: "garden", label: "PALM GARDEN", isGarden: true },
+    { layer: 0, x: -95, y: -190, w: 245, d: 72, h: 6, z0: 0, role: "base", label: "ELQ GATES WING", labelX: 22, labelY: -128 },
 
-    { layer: 1, x: -132, y: 138, w: 20, d: 36, h: 12, z0: 6, top: "#3b4c46", side: "#24302c", isScanner: true },
-    { layer: 1, x: -92, y: 138, w: 20, d: 36, h: 12, z0: 6, top: "#3b4c46", side: "#24302c", isScanner: true },
-    { layer: 1, x: 26, y: 138, w: 20, d: 36, h: 12, z0: 6, top: "#3b4c46", side: "#24302c", isScanner: true },
-    { layer: 1, x: 66, y: 138, w: 20, d: 36, h: 12, z0: 6, top: "#3b4c46", side: "#24302c", isScanner: true },
+    { layer: 1, x: -132, y: 138, w: 20, d: 36, h: 12, z0: 6, role: "scanner", isScanner: true },
+    { layer: 1, x: -92, y: 138, w: 20, d: 36, h: 12, z0: 6, role: "scanner", isScanner: true },
+    { layer: 1, x: 26, y: 138, w: 20, d: 36, h: 12, z0: 6, role: "scanner", isScanner: true },
+    { layer: 1, x: 66, y: 138, w: 20, d: 36, h: 12, z0: 6, role: "scanner", isScanner: true },
 
-    { layer: 1, x: -186, y: 16, w: 46, d: 44, h: 22, z0: 6, top: "#0f766e", side: "#115e59", icon: "prayer", facId: "prayer", isMosque: true },
-    { layer: 1, x: -130, y: 18, w: 30, d: 28, h: 18, z0: 6, top: "#ef4444", side: "#991b1b", icon: "medical", facId: "medical" },
-    { layer: 1, x: -132, y: 62, w: 32, d: 24, h: 16, z0: 6, top: "#0ea5e9", side: "#0369a1", icon: "info", facId: "info" },
-    { layer: 1, x: -182, y: 70, w: 40, d: 14, h: 12, z0: 6, top: "#475569", side: "#334155" },
+    { layer: 1, x: -186, y: 16, w: 46, d: 44, h: 22, z0: 6, top: "#5c4033", side: "#3e2a20", icon: "prayer", facId: "prayer", isMosque: true },
+    { layer: 1, x: -130, y: 18, w: 30, d: 28, h: 18, z0: 6, top: "#9e3b3b", side: "#6e2525", icon: "medical", facId: "medical" },
+    { layer: 1, x: -132, y: 62, w: 32, d: 24, h: 16, z0: 6, top: "#7d614b", side: "#544031", icon: "info", facId: "info" },
+    { layer: 1, x: -182, y: 70, w: 40, d: 14, h: 12, z0: 6, top: "#9c8570", side: "#705d4d" },
 
-    { layer: 1, x: -72, y: 22, w: 50, d: 44, h: 26, z0: 0, top: "#d97706", side: "#92400e", icon: "cafe", facId: "cafe" },
-    { layer: 1, x: -68, y: -48, w: 50, d: 46, h: 24, z0: 0, top: "#7c3aed", side: "#4c1d95", icon: "shops", facId: "shops" },
-    { layer: 1, x: 20, y: 20, w: 50, d: 44, h: 28, z0: 0, top: "#0284c7", side: "#075985", icon: "restrooms", facId: "restrooms" },
-    { layer: 1, x: 22, y: -48, w: 50, d: 46, h: 24, z0: 0, top: "#e11d48", side: "#881337", icon: "restaurant", facId: "restaurant" },
-    { layer: 1, x: -46, y: 74, w: 12, d: 12, h: 8, z0: 0, top: "#92400e", side: "#451a03" },
-    { layer: 1, x: -28, y: 74, w: 12, d: 12, h: 8, z0: 0, top: "#92400e", side: "#451a03" },
+    { layer: 1, x: -76, y: 28, w: 48, d: 44, h: 26, z0: 0, top: "#4b3222", side: "#2e1e14", icon: "cafe", facId: "cafe" },
+    { layer: 1, x: -76, y: -46, w: 48, d: 46, h: 24, z0: 0, top: "#8c6244", side: "#5e412c", icon: "shops", facId: "shops" },
+    { layer: 1, x: 24, y: 28, w: 48, d: 44, h: 28, z0: 0, top: "#785a46", side: "#523c2e", icon: "restrooms", facId: "restrooms" },
+    { layer: 1, x: 24, y: -46, w: 48, d: 46, h: 26, z0: 0, top: "#6f4e37", side: "#4a3222", icon: "restaurant", facId: "restaurant", label: "RESTAURANT", labelY: -22 },
 
-    { layer: 1, x: -135, y: -108, w: 34, d: 30, h: 22, z0: 0, top: "#0891b2", side: "#155e75", icon: "atm", facId: "atm" },
-    { layer: 1, x: 46, y: -112, w: 48, d: 36, h: 20, z0: 0, top: "#059669", side: "#064e3b", icon: "seating", facId: "seating" },
-    { layer: 1, x: -75, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#3f4f4a", side: "#28332f" },
-    { layer: 1, x: -26, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#3f4f4a", side: "#28332f" },
-    { layer: 1, x: 24, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#3f4f4a", side: "#28332f" },
-    { layer: 1, x: 96, y: -148, w: 32, d: 11, h: 9, z0: 6, top: "#10b981", side: "#065f46" }
+    { layer: 1, x: -64, y: 78, w: 12, d: 10, h: 7, z0: 0, top: "#8d7765", side: "#635143" },
+    { layer: 1, x: -46, y: 78, w: 12, d: 10, h: 7, z0: 0, top: "#8d7765", side: "#635143" },
+
+    { layer: 1, x: -135, y: -108, w: 34, d: 30, h: 22, z0: 0, top: "#6e5644", side: "#49382c", icon: "atm", facId: "atm" },
+    { layer: 1, x: 28, y: -106, w: 44, d: 34, h: 20, z0: 0, top: "#4d6b3c", side: "#344a28", icon: "seating", facId: "seating" },
+    { layer: 1, x: -75, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#8d7765", side: "#635143" },
+    { layer: 1, x: -26, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#8d7765", side: "#635143" },
+    { layer: 1, x: 24, y: -148, w: 28, d: 11, h: 8, z0: 6, top: "#8d7765", side: "#635143" },
+    { layer: 1, x: 96, y: -148, w: 32, d: 11, h: 9, z0: 6, top: "#4d6b3c", side: "#344a28" }
   ];
 
   function resizeMapCanvas() {
@@ -869,14 +932,11 @@
   }
 
   function project(wx, wy, wz = 0) {
-    const w = canvas.clientWidth || 700, h = canvas.clientHeight || 500;
+    const w = canvas.clientWidth || 700, h = canvas.clientHeight || 460;
     const cos = Math.cos(camRot), sin = Math.sin(camRot);
     const rx = wx * cos - wy * sin, ry = wx * sin + wy * cos;
-    const yScale = 1 - 0.45 * tilt, zLift = 0.94 * tilt;
-    return {
-      x: w / 2 + panX + rx * mapZoom,
-      y: h / 2 + panY + ry * yScale * mapZoom - wz * zLift * mapZoom
-    };
+    const yScale = 1 - 0.44 * tilt, zLift = 0.92 * tilt;
+    return { x: w / 2 + panX + rx * mapZoom, y: h / 2 + panY + ry * yScale * mapZoom - wz * zLift * mapZoom };
   }
 
   function shadeColor(hex, factor) {
@@ -887,10 +947,14 @@
     return `rgb(${r},${g},${b})`;
   }
 
-  function draw3DBox(b, time) {
-    const { x, y, w, d, h, top, side } = b;
-    const z0 = b.z0 || 0;
-    const z1 = z0 + h;
+  function draw3DBox(b, time, pal) {
+    const { x, y, w, d, h } = b;
+    let top = b.top, side = b.side;
+    if (b.role === "base") { top = pal.baseTop; side = pal.baseSide; }
+    else if (b.role === "garden") { top = pal.gardenTop; side = pal.gardenSide; }
+    else if (b.role === "scanner") { top = pal.scannerTop; side = pal.scannerSide; }
+
+    const z0 = b.z0 || 0, z1 = z0 + h;
     const bPts = [project(x, y, z0), project(x + w, y, z0), project(x + w, y + d, z0), project(x, y + d, z0)];
     const tPts = [project(x, y, z1), project(x + w, y, z1), project(x + w, y + d, z1), project(x, y + d, z1)];
 
@@ -898,66 +962,56 @@
       const faces = [];
       for (let i = 0; i < 4; i++) {
         const j = (i + 1) % 4;
-        faces.push({
-          pts: [bPts[i], bPts[j], tPts[j], tPts[i]],
-          avgY: (bPts[i].y + bPts[j].y) / 2,
-          col: i % 2 === 0 ? side : shadeColor(top, 0.54)
-        });
+        faces.push({ pts: [bPts[i], bPts[j], tPts[j], tPts[i]], avgY: (bPts[i].y + bPts[j].y) / 2, col: i % 2 === 0 ? side : shadeColor(top, 0.72) });
       }
       faces.sort((a, c) => a.avgY - c.avgY);
       faces.forEach(f => {
         ctx.beginPath(); ctx.moveTo(f.pts[0].x, f.pts[0].y);
         f.pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
         ctx.closePath(); ctx.fillStyle = f.col; ctx.fill();
-        ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = "rgba(0,0,0,0.14)"; ctx.lineWidth = 1; ctx.stroke();
       });
     }
 
     ctx.beginPath(); ctx.moveTo(tPts[0].x, tPts[0].y);
     tPts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
     ctx.closePath(); ctx.fillStyle = top; ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = 1.1; ctx.stroke();
 
     if (b.isMosque) {
       const domePos = project(x + w / 2, y + d / 2, z1 + 2);
-      ctx.beginPath();
-      ctx.arc(domePos.x, domePos.y, 13 * mapZoom, Math.PI, 0);
-      ctx.closePath();
-      ctx.fillStyle = "#14b8a6";
-      ctx.fill();
-      ctx.strokeStyle = "#99f6e4";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(domePos.x, domePos.y, 13 * mapZoom, Math.PI, 0);
+      ctx.closePath(); ctx.fillStyle = "#b08968"; ctx.fill();
+      ctx.strokeStyle = "#f0e2d3"; ctx.lineWidth = 1.2; ctx.stroke();
     }
 
     if (b.isScanner) {
       const led = project(x + w / 2, y + d / 2, z1 + 1);
       ctx.beginPath(); ctx.arc(led.x, led.y, 2.5 * mapZoom, 0, Math.PI * 2);
-      ctx.fillStyle = "#34d399"; ctx.fill();
+      ctx.fillStyle = "#84a96c"; ctx.fill();
     }
 
     if (b.isGarden) {
       const fnt = project(x + w / 2, y + d / 2, z1 + 1);
       const rip = (9 + Math.sin(time * 0.004) * 2) * mapZoom;
       ctx.beginPath(); ctx.arc(fnt.x, fnt.y, 12 * mapZoom, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(56,189,248,0.22)"; ctx.fill();
-      ctx.strokeStyle = "#34d399"; ctx.lineWidth = 1.6; ctx.stroke();
-
+      ctx.fillStyle = "rgba(111,78,55,0.16)"; ctx.fill();
+      ctx.strokeStyle = "#4d6b3c"; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.beginPath(); ctx.arc(fnt.x, fnt.y, rip * 0.65, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.stroke();
 
       const trees = [
-        [x + 14, y + 16], [x + 52, y + 16], [x + 14, y + 48], [x + 52, y + 48],
-        [x + 14, y + 80], [x + 52, y + 80], [x + 33, y + 14], [x + 33, y + 82]
+        [x + 14, y + 16], [x + 48, y + 16], [x + 14, y + 48], [x + 48, y + 48],
+        [x + 14, y + 80], [x + 48, y + 80], [x + 31, y + 14], [x + 31, y + 82]
       ];
       trees.forEach(([tx, ty]) => {
         const base = project(tx, ty, z1), crown = project(tx, ty, z1 + 12);
-        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.4 * mapZoom;
+        ctx.strokeStyle = "#5c4033"; ctx.lineWidth = 2.4 * mapZoom;
         ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(crown.x, crown.y); ctx.stroke();
         ctx.beginPath(); ctx.arc(crown.x, crown.y, 6.5 * mapZoom, 0, Math.PI * 2);
-        ctx.fillStyle = "#10b981"; ctx.fill();
+        ctx.fillStyle = "#4d6b3c"; ctx.fill();
         ctx.beginPath(); ctx.arc(crown.x - 1.2 * mapZoom, crown.y - 1.8 * mapZoom, 3.2 * mapZoom, 0, Math.PI * 2);
-        ctx.fillStyle = "#6ee7b7"; ctx.fill();
+        ctx.fillStyle = "#87a86b"; ctx.fill();
       });
     }
 
@@ -965,8 +1019,8 @@
       const lx = b.labelX !== undefined ? b.labelX : x + w / 2;
       const ly = b.labelY !== undefined ? b.labelY : y + d / 2;
       const lblPos = project(lx, ly, z1 + 1);
-      ctx.fillStyle = "rgba(226,232,240,0.68)";
-      ctx.font = `700 ${Math.max(8, Math.round(9 * mapZoom))}px sans-serif`;
+      ctx.fillStyle = b.facId === "restaurant" ? "#fffdfb" : pal.labelCol;
+      ctx.font = `800 ${Math.max(7.5, Math.round(8.5 * mapZoom))}px sans-serif`;
       ctx.textAlign = "center";
       ctx.fillText(b.label, lblPos.x, lblPos.y + 3);
     }
@@ -976,14 +1030,14 @@
       const isSelected = selectedFacId === b.facId;
       if (isSelected) {
         ctx.beginPath(); ctx.arc(floatPos.x, floatPos.y, 18 * mapZoom, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(52, 211, 153, 0.32)"; ctx.fill();
+        ctx.fillStyle = "rgba(111, 78, 55, 0.25)"; ctx.fill();
       }
       ctx.beginPath(); ctx.arc(floatPos.x, floatPos.y, 12.5 * mapZoom, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff"; ctx.fill();
-      ctx.strokeStyle = isSelected ? "#34d399" : b.top;
+      ctx.fillStyle = "#fffdfb"; ctx.fill();
+      ctx.strokeStyle = isSelected ? "#4b3222" : top;
       ctx.lineWidth = isSelected ? 3 : 2.2; ctx.stroke();
 
-      drawCanvasIcon(b.icon, floatPos.x, floatPos.y, b.top, mapZoom);
+      drawCanvasIcon(b.icon, floatPos.x, floatPos.y, top, mapZoom);
       pinScreenHitboxes.push({ x: floatPos.x, y: floatPos.y, r: 17 * mapZoom, facId: b.facId });
     }
   }
@@ -1026,31 +1080,30 @@
     ctx.restore();
   }
 
-  function drawDetailedAirplane(wx, wy, standLabel) {
+  function drawDetailedAirplane(wx, wy, standLabel, pal) {
     const p = project(wx, wy, 4), j = project(wx + 54, wy - 4, 8);
     const cart = project(wx + 12, wy + 18, 2);
-    ctx.fillStyle = "#f59e0b";
+    ctx.fillStyle = "#6f4e37";
     ctx.fillRect(cart.x - 4 * mapZoom, cart.y - 2 * mapZoom, 8 * mapZoom, 4 * mapZoom);
 
     const stPos = project(wx - 22, wy + 20, 0);
-    ctx.fillStyle = "rgba(245, 158, 11, 0.72)";
-    ctx.font = `700 ${Math.max(7, Math.round(8 * mapZoom))}px sans-serif`;
+    ctx.fillStyle = pal.labelCol;
+    ctx.font = `800 ${Math.max(7, Math.round(8 * mapZoom))}px sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText(standLabel, stPos.x, stPos.y);
 
-    ctx.strokeStyle = "#4b5563"; ctx.lineWidth = 7 * mapZoom; ctx.lineCap = "round";
+    ctx.strokeStyle = "#8d7765"; ctx.lineWidth = 7 * mapZoom; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(j.x, j.y); ctx.stroke();
-    ctx.strokeStyle = "#34d399"; ctx.lineWidth = 1.4 * mapZoom;
+    ctx.strokeStyle = "#cba07e"; ctx.lineWidth = 1.4 * mapZoom;
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(j.x, j.y); ctx.stroke();
 
     ctx.save();
     ctx.translate(p.x, p.y); ctx.rotate(camRot - 0.14); ctx.scale(mapZoom * 0.95, mapZoom * 0.95);
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
     ctx.beginPath(); ctx.ellipse(-2, 6, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#5c493b"; ctx.fillRect(-5, -13, 8, 3); ctx.fillRect(-5, 10, 8, 3);
 
-    ctx.fillStyle = "#334155"; ctx.fillRect(-5, -13, 8, 3); ctx.fillRect(-5, 10, 8, 3);
-
-    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+    ctx.fillStyle = pal.plane; ctx.strokeStyle = pal.planeStroke; ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.moveTo(20, 0); ctx.lineTo(5, -4.5); ctx.lineTo(-7, -23); ctx.lineTo(-13, -23);
     ctx.lineTo(-5, -4.5); ctx.lineTo(-19, -3.5); ctx.lineTo(-26, -11); ctx.lineTo(-30, -11);
@@ -1058,14 +1111,13 @@
     ctx.lineTo(-5, 4.5); ctx.lineTo(-13, 23); ctx.lineTo(-7, 23); ctx.lineTo(5, 4.5);
     ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = "#0f172a"; ctx.fillRect(12, -1.5, 3, 3);
-    ctx.fillStyle = "#059669"; ctx.beginPath(); ctx.arc(-25, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2a1d15"; ctx.fillRect(12, -1.5, 3, 3);
+    ctx.fillStyle = "#6f4e37"; ctx.beginPath(); ctx.arc(-25, 0, 2.6, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
-  function drawRoutePolyline(pts, color, width, dashed, glow, animOffset) {
+  function drawRoutePolyline(pts, color, width, dashed, animOffset) {
     ctx.save();
-    if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 14; }
     ctx.strokeStyle = color; ctx.lineWidth = width * mapZoom;
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     if (dashed) ctx.setLineDash([7 * mapZoom, 6 * mapZoom]);
@@ -1086,16 +1138,17 @@
 
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w > 0 && h > 0) {
+      const pal = isDark ? DARK_PAL : LIGHT_PAL;
       ctx.clearRect(0, 0, w, h);
       pinScreenHitboxes = [];
 
       const apron = [project(-240, -230, -1), project(235, -230, -1), project(235, 225, -1), project(-240, 225, -1)];
       ctx.beginPath(); ctx.moveTo(apron[0].x, apron[0].y);
       apron.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
-      ctx.closePath(); ctx.fillStyle = "#161b1a"; ctx.fill();
+      ctx.closePath(); ctx.fillStyle = pal.apron; ctx.fill();
 
       ctx.save();
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.35)"; ctx.lineWidth = 2 * mapZoom;
+      ctx.strokeStyle = pal.taxi; ctx.lineWidth = 2 * mapZoom;
       ctx.setLineDash([9 * mapZoom, 6 * mapZoom]);
       const tx1 = project(-205, -215, 0), tx2 = project(-205, 205, 0);
       ctx.beginPath(); ctx.moveTo(tx1.x, tx1.y); ctx.lineTo(tx2.x, tx2.y); ctx.stroke();
@@ -1104,10 +1157,10 @@
       const floor = [project(-202, -200, 0), project(205, -200, 0), project(205, 210, 0), project(-202, 210, 0)];
       ctx.beginPath(); ctx.moveTo(floor[0].x, floor[0].y);
       floor.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
-      ctx.closePath(); ctx.fillStyle = "#1d2422"; ctx.fill();
-      ctx.strokeStyle = "#323f3b"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.closePath(); ctx.fillStyle = pal.floor; ctx.fill();
+      ctx.strokeStyle = pal.floorStroke; ctx.lineWidth = 2; ctx.stroke();
 
-      ctx.strokeStyle = "rgba(255,255,255,0.04)"; ctx.lineWidth = 1;
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
       for (let g = -180; g <= 180; g += 36) {
         const a = project(g, -200, 0), b = project(g, 210, 0);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -1115,87 +1168,90 @@
         ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
       }
 
-      drawDetailedAirplane(-152, -172, "STAND C21");
-      drawDetailedAirplane(-152, -118, "STAND C22");
-      drawDetailedAirplane(-152, -62, "STAND C23");
+      drawDetailedAirplane(-152, -172, "ELQ STAND 2", pal);
+      drawDetailedAirplane(-152, -118, "ELQ STAND 4", pal);
+      drawDetailedAirplane(-152, -62, "ELQ STAND 6", pal);
 
       const baseLayers = BUILDINGS.filter(b => b.layer === 0).map(b => ({
-        ...b,
-        depthY: project(b.x + b.w / 2, b.y + b.d / 2, 0).y
+        ...b, depthY: project(b.x + b.w / 2, b.y + b.d / 2, 0).y
       })).sort((a, c) => a.depthY - c.depthY);
-      baseLayers.forEach(b => draw3DBox(b, time));
+      baseLayers.forEach(b => draw3DBox(b, time, pal));
 
-      const beltOff = (time * 0.025) % 36;
-      for (let ey = 105; ey >= -105; ey -= 36) {
-        const ep = project(174, ey - beltOff, 1);
-        ctx.fillStyle = "rgba(52, 211, 153, 0.34)";
-        ctx.font = `700 ${Math.max(8, Math.round(10 * mapZoom))}px sans-serif`;
+      const beltOff = (time * 0.022) % 32;
+      for (let ey = 90; ey >= -95; ey -= 32) {
+        const ep = project(88, ey - beltOff, 1);
+        ctx.fillStyle = pal.routeB;
+        ctx.font = `800 ${Math.max(8, Math.round(9.5 * mapZoom))}px sans-serif`;
         ctx.textAlign = "center";
         ctx.fillText("^", ep.x, ep.y);
       }
-      const ewPos = project(182, 20, 2);
-      ctx.fillStyle = "rgba(148,163,184,0.62)";
-      ctx.font = `700 ${Math.max(7.5, Math.round(8.5 * mapZoom))}px sans-serif`;
-      ctx.fillText("EAST WALKWAY", ewPos.x, ewPos.y);
 
-      const dfPos = project(-6, -8, 2);
-      ctx.fillText("DUTY-FREE PLAZA", dfPos.x, dfPos.y);
+      const dfPos = project(-6, -6, 2);
+      ctx.fillStyle = pal.labelCol;
+      ctx.font = `800 ${Math.max(7.5, Math.round(8.5 * mapZoom))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("CENTRAL PLAZA", dfPos.x, dfPos.y);
 
-      const animOff = (time * 0.035) % 100;
-      drawRoutePolyline(WORLD_PATH_B, activeRoute === "B" ? "#10b981" : "rgba(148,163,184,0.28)", activeRoute === "B" ? 5 : 3.2, activeRoute !== "B", activeRoute === "B", animOff);
-      drawRoutePolyline(WORLD_PATH_A, activeRoute === "A" ? (showCrowdZone ? "#ef4444" : "#f59e0b") : "rgba(148,163,184,0.28)", activeRoute === "A" ? 5 : 3.2, activeRoute !== "A", activeRoute === "A", animOff);
+      const animOff = (time * 0.02) % 100;
+      drawRoutePolyline(WORLD_PATH_B, activeRoute === "B" ? pal.routeB : pal.routeDim, activeRoute === "B" ? 5 : 3, activeRoute !== "B", animOff);
+      drawRoutePolyline(WORLD_PATH_A, activeRoute === "A" ? (showCrowdZone ? "#a62b2b" : pal.routeA) : pal.routeDim, activeRoute === "A" ? 5 : 3, activeRoute !== "A", animOff);
+
+      breadcrumbs.forEach(pt => {
+        const bp = project(pt.x, pt.y, 4);
+        ctx.beginPath(); ctx.arc(bp.x, bp.y, 2.6 * mapZoom, 0, Math.PI * 2);
+        ctx.fillStyle = activeRoute === "B" ? pal.routeB : pal.routeA;
+        ctx.fill();
+      });
 
       if (showCrowdZone) {
-        const cz = project(0, -18, 4);
+        const cz = project(-6, -24, 4);
         const pulse = 22 + Math.sin(time * 0.008) * 5;
         ctx.beginPath(); ctx.arc(cz.x, cz.y, pulse * mapZoom, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(220,38,38,0.28)"; ctx.fill();
-        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "rgba(166,43,43,0.24)"; ctx.fill();
+        ctx.strokeStyle = "#a62b2b"; ctx.lineWidth = 2; ctx.stroke();
 
         CROWD_CLUSTER.forEach(pt => {
           const cp = project(pt.x + Math.sin(time * 0.004 + pt.phase) * 2, pt.y + Math.cos(time * 0.004 + pt.phase) * 2, 3);
           ctx.beginPath(); ctx.arc(cp.x, cp.y, 2.3 * mapZoom, 0, Math.PI * 2);
-          ctx.fillStyle = "#f87171"; ctx.fill();
+          ctx.fillStyle = "#dc2626"; ctx.fill();
         });
 
-        ctx.fillStyle = "#fca5a5";
-        ctx.font = `800 ${Math.max(8, Math.round(9.5 * mapZoom))}px sans-serif`;
+        ctx.fillStyle = "#a62b2b";
+        ctx.font = `900 ${Math.max(8, Math.round(9.5 * mapZoom))}px sans-serif`;
         ctx.textAlign = "center";
         ctx.fillText("92% CONGESTION", cz.x, cz.y - 24 * mapZoom);
       }
 
       AMBIENT_PEOPLE.forEach(p => {
         p.x += p.dx; p.y += p.dy;
-        if (p.x > 175 || p.x < -175) p.dx *= -1;
+        if (p.x > 165 || p.x < -165) p.dx *= -1;
         if (p.y > 120 || p.y < -160) p.dy *= -1;
         const ap = project(p.x, p.y, 2);
-        ctx.beginPath(); ctx.arc(ap.x, ap.y, 2.3 * mapZoom, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.fill();
+        ctx.beginPath(); ctx.arc(ap.x, ap.y, 2.2 * mapZoom, 0, Math.PI * 2);
+        ctx.fillStyle = isDark ? "rgba(246,239,232,0.28)" : "rgba(75,50,34,0.22)"; ctx.fill();
       });
 
       const topObjects = BUILDINGS.filter(b => b.layer !== 0).map(b => ({
-        ...b,
-        depthY: project(b.x + b.w / 2, b.y + b.d / 2, b.z0 || 0).y
+        ...b, depthY: project(b.x + b.w / 2, b.y + b.d / 2, b.z0 || 0).y
       })).sort((a, c) => a.depthY - c.depthY);
-      topObjects.forEach(b => draw3DBox(b, time));
+      topObjects.forEach(b => draw3DBox(b, time, pal));
 
       const gates = [
-        { num: "21", x: -62, y: -168, active: false },
-        { num: "22", x: -12, y: -168, active: false },
-        { num: "23", x: 38, y: -168, active: false },
-        { num: currentFlight.gate || "26", x: 112, y: -165, active: true }
+        { num: "1", x: -62, y: -168, active: false },
+        { num: "2", x: -12, y: -168, active: false },
+        { num: "4", x: 38, y: -168, active: false },
+        { num: currentFlight.gate || "6", x: 112, y: -162, active: true }
       ];
       gates.forEach(g => {
         const gp = project(g.x, g.y, 22);
         if (g.active) {
           const gPulse = (20 + Math.sin(time * 0.005) * 3) * mapZoom;
           ctx.beginPath(); ctx.arc(gp.x, gp.y, gPulse, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(5, 150, 105, 0.3)"; ctx.fill();
+          ctx.fillStyle = "rgba(111, 78, 55, 0.28)"; ctx.fill();
         }
         ctx.beginPath(); ctx.arc(gp.x, gp.y, (g.active ? 14.5 : 9.5) * mapZoom, 0, Math.PI * 2);
-        ctx.fillStyle = g.active ? "#059669" : "#1f2937"; ctx.fill();
-        ctx.strokeStyle = g.active ? "#ffffff" : "#64748b";
-        ctx.lineWidth = g.active ? 2.5 : 1.5; ctx.stroke();
+        ctx.fillStyle = g.active ? "#4d6b3c" : pal.gateIdle; ctx.fill();
+        ctx.strokeStyle = "#fffdfb"; ctx.lineWidth = g.active ? 2.5 : 1.5; ctx.stroke();
 
         ctx.fillStyle = "#ffffff";
         ctx.font = `800 ${Math.round((g.active ? 11.5 : 8.5) * mapZoom)}px sans-serif`;
@@ -1207,11 +1263,11 @@
       const tp = project(travelerPos.x, travelerPos.y, 9);
       const ringR = (14 + Math.sin(time * 0.006) * 4) * mapZoom;
       ctx.beginPath(); ctx.arc(tp.x, tp.y, ringR, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(245, 158, 11, 0.28)"; ctx.fill();
+      ctx.fillStyle = "rgba(111, 78, 55, 0.28)"; ctx.fill();
 
       ctx.beginPath(); ctx.arc(tp.x, tp.y, 7.5 * mapZoom, 0, Math.PI * 2);
-      ctx.fillStyle = "#f59e0b"; ctx.fill();
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = pal.dot; ctx.fill();
+      ctx.strokeStyle = "#cba07e"; ctx.lineWidth = 2.5; ctx.stroke();
     }
     requestAnimationFrame(renderMapFrame);
   }
@@ -1239,25 +1295,37 @@
 
   function zoomMap(delta) { mapZoom = Math.max(0.6, Math.min(1.8, mapZoom + delta)); }
   function toggle3D() {
-    is3D = !is3D; targetTilt = is3D ? 1.0 : 0.0; targetRot = is3D ? -0.45 : 0.0;
+    is3D = !is3D; targetTilt = is3D ? 0.85 : 0.0; targetRot = is3D ? -0.32 : 0.0;
     const btn = document.getElementById("btn3D");
     btn.textContent = is3D ? "3D" : "2D";
     btn.classList.toggle("active", is3D);
   }
   function rotateMap() { targetRot += Math.PI / 4; }
-  function resetCameraAngle() { targetRot = is3D ? -0.45 : 0.0; }
-  function recenterMap() { panX = 0; panY = 18; mapZoom = 1.08; }
+  function recenterMap() { panX = 0; panY = 14; mapZoom = 1.05; }
+
+  function setWalkSpeed(mode) {
+    walkSpeedMode = mode;
+    document.getElementById("btnSpeedSlow").classList.toggle("active", mode === "slow");
+    document.getElementById("btnSpeedNorm").classList.toggle("active", mode === "normal");
+  }
+
+  function highlightStep(idx) {
+    for (let i = 0; i < 4; i++) document.getElementById(`step${i}`).classList.toggle("active", i === idx);
+  }
 
   function selectRoute(r) {
     activeRoute = r;
     document.getElementById("optRouteA").classList.toggle("selected", r === "A");
     document.getElementById("optRouteB").classList.toggle("selected", r === "B");
-    document.getElementById("startWalkTxt").textContent = `${I18N[lang].startNavBtn} - ${r === "A" ? I18N[lang].routeA : I18N[lang].routeB}`;
+    if (!isWalking) {
+      document.getElementById("walkDistRemain").textContent = (r === "A" ? "380 m " : "490 m ") + (lang === "ar" ? "متبقية" : "remaining");
+    }
   }
 
   function startWalkSimulation() {
     if (isWalking) return;
     isWalking = true;
+    document.getElementById("walkStatusLabel").textContent = lang === "ar" ? "جاري المشي خطوة بخطوة نحو البوابة..." : "Walking slowly step by step toward Gate 6...";
     animateAlongPath(activeRoute === "A" ? WORLD_PATH_A : WORLD_PATH_B, 0);
   }
 
@@ -1265,21 +1333,45 @@
     if (!isWalking) return;
     if (segIdx >= path.length - 1) {
       isWalking = false;
+      highlightStep(3);
+      document.getElementById("walkDistRemain").textContent = lang === "ar" ? "0 م متبقية" : "0 m remaining";
+      document.getElementById("walkStatusLabel").textContent = lang === "ar" ? `وصلت إلى البوابة ${currentFlight.gate}` : `Arrived at Gate ${currentFlight.gate}`;
       showToast(lang === "ar" ? `وصلت إلى البوابة ${currentFlight.gate} بنجاح` : `Arrived safely at Gate ${currentFlight.gate}`);
       return;
     }
-    const start = path[segIdx], end = path[segIdx + 1], duration = 850, t0 = performance.now();
+
+    highlightStep(Math.min(2, segIdx));
+    const start = path[segIdx], end = path[segIdx + 1];
+    const segLen = Math.hypot(end.x - start.x, end.y - start.y);
+    const msPerUnit = walkSpeedMode === "slow" ? 56 : 28;
+    const duration = Math.max(walkSpeedMode === "slow" ? 3000 : 1500, segLen * msPerUnit);
+    const t0 = performance.now();
+    let lastCrumb = 0;
+
     function stepFrame(now) {
       if (!isWalking) return;
       const p = Math.min(1, (now - t0) / duration);
       travelerPos.x = start.x + (end.x - start.x) * p;
       travelerPos.y = start.y + (end.y - start.y) * p;
-      if (p < 1) requestAnimationFrame(stepFrame);
-      else {
+
+      if (now - lastCrumb > 450) {
+        breadcrumbs.push({ x: travelerPos.x, y: travelerPos.y });
+        lastCrumb = now;
+      }
+
+      const distToGate = Math.max(0, Math.round(Math.hypot(112 - travelerPos.x, -162 - travelerPos.y) * 1.2));
+      document.getElementById("walkDistRemain").textContent = `${distToGate} m ` + (lang === "ar" ? "متبقية" : "remaining");
+
+      if (p < 1) {
+        requestAnimationFrame(stepFrame);
+      } else {
         if (activeRoute === "A" && segIdx === 1 && !crowdAlertTriggered) {
-          crowdAlertTriggered = true; isWalking = false;
+          crowdAlertTriggered = true;
+          isWalking = false;
           triggerCrowdCheckFromPython();
-        } else animateAlongPath(path, segIdx + 1);
+        } else {
+          animateAlongPath(path, segIdx + 1);
+        }
       }
     }
     requestAnimationFrame(stepFrame);
@@ -1293,16 +1385,16 @@
     } catch (e) {}
 
     showCrowdZone = true;
-    document.getElementById("barA").style.width = "92%";
-    document.getElementById("barA").style.background = "#dc2626";
-    document.getElementById("lblCrowdA").textContent = `${crowdData.status} (92%)`;
-    document.getElementById("lblCrowdA").style.color = "#dc2626";
-    document.getElementById("routeATime").textContent = "11 min";
+    const lblA = document.getElementById("lblCrowdA");
+    lblA.textContent = `${crowdData.status} (92%)`;
+    lblA.style.color = "var(--red)";
+    document.getElementById("routeATime").textContent = "10 min";
+    document.getElementById("walkStatusLabel").textContent = lang === "ar" ? "توقف مؤقت: ازدحام مرتفع أمامك!" : "Paused: High congestion ahead!";
 
     const modal = document.getElementById("crowdAlertModal");
     document.getElementById("alertDescText").textContent = lang === "ar"
-      ? `تم رصد ازدحام مرتفع أمامك (${crowdData.percentage}%). يوجد مسار بديل متاح.`
-      : `High congestion detected ahead (${crowdData.percentage}%). An alternative route is available.`;
+      ? `تم رصد ازدحام مرتفع أمامك (${crowdData.percentage}%). يوجد مسار بديل يمر من عند المطعم.`
+      : `High congestion detected ahead (${crowdData.percentage}%). Alternative route via the Restaurant is available.`;
     modal.classList.add("show");
 
     let sec = 2;
@@ -1320,26 +1412,36 @@
     document.getElementById("crowdAlertModal").classList.remove("show");
     selectRoute("B");
     isWalking = true;
-    animateAlongPath([{ x: travelerPos.x, y: travelerPos.y }, ...WORLD_PATH_B.slice(1)], 0);
+    document.getElementById("walkStatusLabel").textContent = lang === "ar" ? "تم التحويل: يمر الآن من عند المطعم..." : "Rerouted: Walking past Al-Qassim Kitchen...";
+    const bypassViaRestaurant = [
+      { x: travelerPos.x, y: travelerPos.y },
+      { x: 88, y: 14 },
+      { x: 88, y: -24 },
+      { x: 88, y: -112 },
+      { x: 112, y: -162 }
+    ];
+    animateAlongPath(bypassViaRestaurant, 0);
   }
 
   function keepCurrentRoute() {
     clearInterval(autoSwitchTimer);
     document.getElementById("crowdAlertModal").classList.remove("show");
     isWalking = true;
+    document.getElementById("walkStatusLabel").textContent = lang === "ar" ? "الاستمرار في الممر الوسطي المزدحم..." : "Continuing through crowded Central Plaza...";
     animateAlongPath(WORLD_PATH_A, 2);
   }
 
   function resetNavigation() {
     isWalking = false; crowdAlertTriggered = false; showCrowdZone = false;
-    selectedFacId = null; closeMapFacCard(); clearInterval(autoSwitchTimer);
+    breadcrumbs = []; selectedFacId = null; closeMapFacCard(); clearInterval(autoSwitchTimer);
     document.getElementById("crowdAlertModal").classList.remove("show");
-    document.getElementById("barA").style.width = "48%";
-    document.getElementById("barA").style.background = "#f59e0b";
-    document.getElementById("lblCrowdA").textContent = "Yellow - Moderate";
-    document.getElementById("lblCrowdA").style.color = "#d97706";
-    document.getElementById("routeATime").textContent = "6 min";
-    travelerPos = { x: -20, y: 170 };
+    const lblA = document.getElementById("lblCrowdA");
+    lblA.textContent = "Yellow - Medium"; lblA.style.color = "var(--gold)";
+    document.getElementById("routeATime").textContent = "5 min";
+    document.getElementById("walkStatusLabel").textContent = lang === "ar"
+      ? `جاهز في صالة التفتيش (مطار القصيم ELQ)` : `Ready at Security Screening Hall (ELQ)`;
+    travelerPos = { x: -6, y: 170 };
+    highlightStep(0);
     selectRoute("A");
     recenterMap();
   }
@@ -1359,34 +1461,35 @@
   const ARROW_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
 
   const FACILITIES = [
-    { id: "cafe", cat: "cafe", wx: -47, wy: 44, en: "Qahwa House", ar: "مقهى قهوة هاوس", locEn: "Duty-Free Plaza • Open 24h", locAr: "ساحة السوق الحرة • مفتوح 24 ساعة", time: "3 min", dist: "160 m" },
-    { id: "restrooms", cat: "restrooms", wx: 45, wy: 42, en: "Restrooms, Pier C", ar: "دورات المياه - صالة C", locEn: "Duty-Free East • Open 24h", locAr: "شرق السوق الحرة • مفتوح دائماً", time: "4 min", dist: "210 m" },
-    { id: "restaurant", cat: "restaurant", wx: 47, wy: -25, en: "Hejaz Kitchen", ar: "مطعم الحجاز", locEn: "Near Najd Garden • Until 1:00 AM", locAr: "قرب حديقة نجد • حتى 1:00 ص", time: "5 min", dist: "280 m" },
-    { id: "shops", cat: "shops", wx: -43, wy: -25, en: "RUH Duty Free", ar: "السوق الحرة والمتاجر", locEn: "Duty-Free Plaza • Open 24h", locAr: "الساحة الوسطى • مفتوح 24 ساعة", time: "3 min", dist: "180 m" },
-    { id: "prayer", cat: "prayer", wx: -163, wy: 38, en: "Prayer Room, Main Hall", ar: "المصلى - الصالة الرئيسية", locEn: "Main Hall West • Open 24h", locAr: "الصالة الرئيسية غرب • مفتوح دائماً", time: "4 min", dist: "240 m" },
-    { id: "medical", cat: "medical", wx: -115, wy: 32, en: "First Aid & Medical", ar: "العيادة الطبية والإسعاف", locEn: "Main Hall • Open 24h", locAr: "الصالة الرئيسية • 24 ساعة", time: "3 min", dist: "190 m" },
-    { id: "info", cat: "info", wx: -116, wy: 74, en: "Information Desk", ar: "مكتب الاستعلامات", locEn: "Main Hall South • Open 24h", locAr: "الصالة الرئيسية جنوب • 24 ساعة", time: "2 min", dist: "130 m" },
-    { id: "atm", cat: "atm", wx: -118, wy: -93, en: "ATM, Pier C", ar: "صراف آلي - صالة C", locEn: "Pier C Entrance • Open 24h", locAr: "مدخل صالة C • مفتوح 24 ساعة", time: "4 min", dist: "250 m" },
-    { id: "seating", cat: "seating", wx: 70, wy: -94, en: "Oasis Lounge & Seating", ar: "صالة الواحة وأماكن الجلوس", locEn: "Opposite Gate 26", locAr: "مقابل بوابة 26", time: "5 min", dist: "310 m" }
+    { id: "restaurant", cat: "restaurant", wx: 48, wy: -23, en: "Al-Qassim Kitchen (Restaurant)", ar: "مطعم القصيم", locEn: "Restaurant Walkway • Open 24h", locAr: "ممر المطعم • مفتوح 24 ساعة", time: "4 min", dist: "210 m" },
+    { id: "cafe", cat: "cafe", wx: -52, wy: 50, en: "Qassim Dates & Coffee", ar: "مقهى التمور والقهوة", locEn: "Central Plaza • Open 24h", locAr: "الساحة الوسطى • مفتوح 24 ساعة", time: "2 min", dist: "130 m" },
+    { id: "restrooms", cat: "restrooms", wx: 48, wy: 50, en: "Restrooms, East Side", ar: "دورات المياه - الجهة الشرقية", locEn: "Near Restaurant Walkway", locAr: "قرب ممر المطعم • مفتوح دائماً", time: "3 min", dist: "170 m" },
+    { id: "shops", cat: "shops", wx: -52, wy: -23, en: "ELQ Duty Free & Gifts", ar: "السوق الحرة وهدايا القصيم", locEn: "Central Plaza • Open 24h", locAr: "الساحة الوسطى • 24 ساعة", time: "3 min", dist: "180 m" },
+    { id: "prayer", cat: "prayer", wx: -163, wy: 38, en: "Prayer Hall, Atrium", ar: "المصلى - البهو الرئيسي", locEn: "Departure Atrium • Open 24h", locAr: "بهو المغادرة • مفتوح دائماً", time: "4 min", dist: "220 m" },
+    { id: "medical", cat: "medical", wx: -115, wy: 32, en: "First Aid Clinic", ar: "العيادة الطبية", locEn: "Departure Atrium • 24h", locAr: "بهو المغادرة • 24 ساعة", time: "3 min", dist: "185 m" },
+    { id: "info", cat: "info", wx: -116, wy: 74, en: "Passenger Help Desk", ar: "مكتب مساعدة المسافرين", locEn: "Atrium South • 24h", locAr: "جنوب البهو • 24 ساعة", time: "2 min", dist: "120 m" },
+    { id: "atm", cat: "atm", wx: -118, wy: -93, en: "ATM & Currency", ar: "صراف آلي", locEn: "ELQ Gates Entrance", locAr: "مدخل البوابات", time: "4 min", dist: "240 m" },
+    { id: "seating", cat: "seating", wx: 50, wy: -89, en: "Quiet Lounge Seating", ar: "صالة الجلوس والانتظار", locEn: "Opposite Gate 6", locAr: "مقابل بوابة 6", time: "5 min", dist: "290 m" }
   ];
 
   const I18N = {
     en: {
-      langBtn: "العربية", brandSub: "SkyTech Smart Terminal",
-      landingBadge: "Smart Virtual Airport Navigation",
-      landingTitle: "Find Your Gate With Ease",
-      landingDesc: "Enter your flight number to view your boarding pass details, explore the 3D terminal map, and avoid congested walkways.",
-      landingInputLbl: "Flight Number", landingSearchBtn: "Find Flight",
-      landingHint: "Available demo flight: SV123",
-      landingFeat1: "3D Terminal Map", landingFeat2: "Smart Crowd Alerts", landingFeat3: "Airport Services",
-      tabHome: "Overview", tabMap: "3D Terminal Map", tabFac: "Services", tabCheck: "Checklist",
-      changeFlightBtn: "Change Flight", boardingPassLbl: "DIGITAL BOARDING PASS",
-      terminal: "Terminal", gate: "Gate", seat: "Seat", boarding: "Boarding", departs: "Departure", airline: "Airline",
-      boardingIn: "Boarding Countdown", smartSummaryTitle: "Terminal & Route Readiness", estWalk: "Est. Walk",
-      chkQuick: "Checklist", manageChk: "Update items →", tipText: "AeroMap monitors virtual corridor congestion in real time and automatically suggests an alternative route if crowding exceeds 70%.",
-      resetBtn: "Reset", mapHint: "Click any pin on the 3D map to inspect nearby services.",
-      routeA: "Route A (Main)", routeB: "Route B (Alternative)", viaDutyFree: "via Duty-Free Plaza",
-      viaEast: "via East Walkway", startNavBtn: "Start Navigation", facTitle: "Airport Services & Facilities",
+      langBtn: "العربية", themeDark: "Dark Mode", themeLight: "Light Mode",
+      brandSub: "Prince Naif Airport • Al-Qassim (ELQ)", airportName: "Prince Naif Airport — Al-Qassim",
+      landingDesc: "Enter your flight number to view your boarding pass for Prince Naif Airport (ELQ), explore the terminal map, and avoid busy corridors.",
+      landingBtn: "Search", landingHint: "Available demo flight: SV123 (Al-Qassim → Riyadh)",
+      tabHome: "Boarding Pass", tabMap: "Terminal Map", tabFac: "Services", tabCheck: "Checklist",
+      changeFlightBtn: "New Flight", terminal: "Terminal", gate: "Gate", seat: "Seat",
+      boarding: "Boarding", departs: "Departure", airline: "Airline", boardingPassStub: "BOARDING STUB", toBoard: "To Board",
+      openMapBtn: "Launch Terminal Map", crowdCardTitle: "Corridor & Route Status",
+      routeA: "Route A (Central Plaza)", routeB: "Route B (Restaurant Walkway)",
+      tipText: "AeroMap monitors Al-Qassim terminal corridors and reroutes you past Al-Qassim Kitchen if central crowding exceeds 70%.",
+      chkQuick: "Travel Readiness", chkQuickDesc: "Verify your Passport, Boarding Pass, ID, and Luggage before heading to Gate 6.",
+      manageChk: "Open Travel Checklist", rotateBtn: "Rotate", centerBtn: "Center",
+      slowWalkBtn: "Slow Walk", normWalkBtn: "Normal", resetBtn: "Reset",
+      navTitle: "Gate Navigation", mapHint: "Click any facility icon on the map for distance details.",
+      st1: "Exit Security Screening Hall", st2: "Pass Central Plaza & Cafes", st3: "Walk via Restaurant & Palm Garden",
+      startNavBtn: "Start Walking", facTitle: "Al-Qassim Airport Services",
       all: "All", restaurants: "Restaurants", coffee: "Coffee", restrooms: "Restrooms", prayer: "Prayer",
       shops: "Shops", seating: "Seating", medical: "Medical", checklistTitle: "My Travel Checklist",
       checklistDesc: "Verify your travel documents and essentials before boarding.",
@@ -1394,24 +1497,25 @@
       items: { "Passport": "Passport", "Boarding Pass": "Boarding Pass", "ID": "ID", "Luggage": "Luggage" }
     },
     ar: {
-      langBtn: "English", brandSub: "نظام الملاحة الذكي - SkyTech",
-      landingBadge: "النظام الافتراضي الذكي للتنقل داخل المطارات",
-      landingTitle: "اعرف طريقك لبوابة رحلتك بسهولة",
-      landingDesc: "أدخل رقم رحلتك لعرض تفاصيل بطاقة الصعود، واستكشاف خريطة المطار ثلاثية الأبعاد، وتجنب الممرات المزدحمة.",
-      landingInputLbl: "رقم الرحلة", landingSearchBtn: "البحث عن الرحلة",
-      landingHint: "رقم الرحلة التجريبية المتاح: SV123",
-      landingFeat1: "خريطة ثلاثية الأبعاد", landingFeat2: "تنبيهات الازدحام", landingFeat3: "خدمات المطار",
-      tabHome: "نظرة عامة", tabMap: "الخريطة ثلاثية الأبعاد", tabFac: "الخدمات", tabCheck: "قائمة السفر",
-      changeFlightBtn: "تغيير الرحلة", boardingPassLbl: "بطاقة الصعود الرقمية",
-      terminal: "الصالة", gate: "البوابة", seat: "المقعد", boarding: "الصعود", departs: "الإقلاع", airline: "الخطوط",
-      boardingIn: "العد التنازلي للصعود", smartSummaryTitle: "جاهزية الرحلة والمسار", estWalk: "وقت المشي",
-      chkQuick: "قائمة السفر", manageChk: "تحديث العناصر ←", tipText: "يراقب AeroMap الازدحام الافتراضي في الممرات ويقترح مساراً بديلاً تلقائياً إذا تجاوز الازدحام 70%.",
-      resetBtn: "إعادة", mapHint: "اضغط على أي أيقونة داخل الخريطة لعرض تفاصيل الخدمة والمسافة.",
-      routeA: "المسار A (الرئيسي)", routeB: "المسار B (البديل)", viaDutyFree: "عبر ساحة السوق الحرة",
-      viaEast: "عبر الممر الشرقي", startNavBtn: "بدء الملاحة", facTitle: "خدمات ومرافق المطار",
+      langBtn: "English", themeDark: "الوضع الداكن", themeLight: "الوضع الفاتح",
+      brandSub: "مطار الأمير نايف • القصيم (ELQ)", airportName: "مطار الأمير نايف الدولي — القصيم",
+      landingDesc: "أدخل رقم رحلتك لعرض بطاقة الصعود في مطار الأمير نايف بالقصيم، واستكشاف خريطة الصالة وتجنب الازدحام.",
+      landingBtn: "بحث", landingHint: "رقم الرحلة التجريبية المتاح: SV123 (القصيم ← الرياض)",
+      tabHome: "بطاقة الصعود", tabMap: "خريطة المطار", tabFac: "الخدمات", tabCheck: "قائمة السفر",
+      changeFlightBtn: "رحلة جديدة", terminal: "الصالة", gate: "البوابة", seat: "المقعد",
+      boarding: "الصعود", departs: "الإقلاع", airline: "الناقل", boardingPassStub: "قسم الصعود", toBoard: "للصعود",
+      openMapBtn: "فتح خريطة المطار", crowdCardTitle: "حالة الممرات والمسارات",
+      routeA: "المسار A (الساحة الوسطى)", routeB: "المسار B (ممر المطعم)",
+      tipText: "يتابع AeroMap ممرات مطار القصيم ويحوّل مسارك من عند مطعم القصيم عند تجاوز الازدحام 70%.",
+      chkQuick: "جاهزية السفر", chkQuickDesc: "تأكد من تحديد جواز السفر، بطاقة الصعود، الهوية، والأمتعة قبل التوجه لبوابة 6.",
+      manageChk: "فتح قائمة المسافر", rotateBtn: "تدوير", centerBtn: "توسيط",
+      slowWalkBtn: "مشي بطيء", normWalkBtn: "عادي", resetBtn: "إعادة",
+      navTitle: "التوجيه للبوابة", mapHint: "اضغط على أي أيقونة مرفق في الخريطة لعرض المسافة.",
+      st1: "الخروج من صالة التفتيش الأمني", st2: "المرور بالساحة الوسطى والمقاهي", st3: "العبور من عند المطعم وحديقة النخيل",
+      startNavBtn: "ابدأ المشي", facTitle: "خدمات مطار الأمير نايف بالقصيم",
       all: "الكل", restaurants: "المطاعم", coffee: "المقاهي", restrooms: "دورات المياه", prayer: "المصلى",
       shops: "المتاجر", seating: "الجلوس", medical: "العيادة", checklistTitle: "قائمة المسافر",
-      checklistDesc: "تأكد من إتمام متطلبات السفر قبل التوجه إلى بوابة الصعود.",
+      checklistDesc: "تأكد من تجهيز وثائق ومتطلبات السفر قبل الصعود للطائرة.",
       alertTitle: "تنبيه ازدحام", switchNow: "تغيير المسار الآن", keepRoute: "الاستمرار",
       items: { "Passport": "جواز السفر", "Boarding Pass": "بطاقة الصعود", "ID": "الهوية", "Luggage": "الأمتعة" }
     }
@@ -1428,49 +1532,41 @@
     const q = document.getElementById("facSearch").value.trim().toLowerCase();
     const list = document.getElementById("facilitiesList");
     list.innerHTML = "";
-
-    FACILITIES.filter(f => {
-      const matchCat = facFilter === "all" || f.cat === facFilter;
-      const matchText = f.en.toLowerCase().includes(q) || f.ar.includes(q);
-      return matchCat && matchText;
-    }).forEach(f => {
-      const div = document.createElement("div");
-      div.className = "facility-card";
-      div.onclick = () => { switchTab("map"); focusFacility(f.id); };
-      div.innerHTML = `
-        <div class="fac-left">
-          <div class="fac-icon">${FAC_SVGS[f.cat]}</div>
-          <div>
-            <div style="font-size:14.5px; font-weight:700;">${lang === "ar" ? f.ar : f.en}</div>
-            <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${lang === "ar" ? f.locAr : f.locEn}</div>
+    FACILITIES.filter(f => (facFilter === "all" || f.cat === facFilter) && (f.en.toLowerCase().includes(q) || f.ar.includes(q)))
+      .forEach(f => {
+        const div = document.createElement("div");
+        div.className = "fac-card";
+        div.onclick = () => { switchTab("map"); focusFacility(f.id); };
+        div.innerHTML = `
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="fac-ico">${FAC_SVGS[f.cat]}</div>
+            <div>
+              <div style="font-size:14.5px; font-weight:700;">${lang === "ar" ? f.ar : f.en}</div>
+              <div style="font-size:11.5px; color:var(--text-2); margin-top:2px;">${lang === "ar" ? f.locAr : f.locEn}</div>
+            </div>
           </div>
-        </div>
-        <div style="display:flex; align-items:center; gap:10px; text-align:end;">
-          <div>
-            <div style="font-size:13px; font-weight:800;">${f.time}</div>
-            <div style="font-size:11px; color:var(--text-muted);">${f.dist}</div>
-          </div>
-          <div style="width:32px; height:32px; border-radius:10px; background:#ecfdf5; color:var(--emerald); display:flex; align-items:center; justify-content:center;">${ARROW_SVG}</div>
-        </div>`;
-      list.appendChild(div);
-    });
+          <div style="display:flex; align-items:center; gap:10px; text-align:end;">
+            <div>
+              <div style="font-size:13px; font-weight:800;">${f.time}</div>
+              <div style="font-size:11px; color:var(--text-2);">${f.dist}</div>
+            </div>
+            <div style="color:var(--primary);">${ARROW_SVG}</div>
+          </div>`;
+        list.appendChild(div);
+      });
   }
 
   function focusFacility(id) {
     const f = FACILITIES.find(x => x.id === id);
     if (!f) return;
     selectedFacId = id;
-    const liveDist = Math.round(Math.hypot(f.wx - travelerPos.x, f.wy - travelerPos.y) * 1.4);
+    const liveDist = Math.round(Math.hypot(f.wx - travelerPos.x, f.wy - travelerPos.y) * 1.2);
     const liveMin = Math.max(1, Math.round(liveDist / 65));
     document.getElementById("mapFacTitle").textContent = lang === "ar" ? f.ar : f.en;
     document.getElementById("mapFacSub").textContent = `${lang === "ar" ? f.locAr : f.locEn} • ~${liveDist} m (${liveMin} min)`;
     document.getElementById("mapFacCard").classList.add("show");
   }
-
-  function closeMapFacCard() {
-    selectedFacId = null;
-    document.getElementById("mapFacCard").classList.remove("show");
-  }
+  function closeMapFacCard() { selectedFacId = null; document.getElementById("mapFacCard").classList.remove("show"); }
 
   async function loadChecklist() {
     try {
@@ -1487,8 +1583,7 @@
   async function toggleCheckItem(item, currentState) {
     try {
       const res = await fetch("/api/checklist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ item, state: !currentState })
       });
       const data = await res.json();
@@ -1507,18 +1602,17 @@
     document.getElementById("chkProgressBar").style.width = `${progress}%`;
     const box = document.getElementById("checklistItems");
     box.innerHTML = "";
-
     Object.entries(items).forEach(([key, done]) => {
       const row = document.createElement("div");
-      row.className = `check-item ${done ? "done" : ""}`;
+      row.className = `chk-row ${done ? "done" : ""}`;
       row.onclick = () => toggleCheckItem(key, done);
       row.innerHTML = `
         <div style="display:flex; align-items:center; gap:12px; font-weight:700; font-size:14.5px;">
-          <div class="check-box">${done ? CHECK_SVG : ""}</div>
+          <div class="chk-square">${done ? CHECK_SVG : ""}</div>
           <span>${I18N[lang].items[key] || key}</span>
         </div>
-        <span style="font-size:12px; color:${done ? "var(--emerald)" : "var(--text-muted)"}; font-weight:700;">
-          ${done ? (lang === "ar" ? "جاهز" : "Ready") : (lang === "ar" ? "غير محدد" : "Pending")}
+        <span style="font-size:12px; color:${done ? "var(--primary)" : "var(--text-2)"}; font-weight:700;">
+          ${done ? (lang === "ar" ? "جاهز" : "Ready") : (lang === "ar" ? "قيد الانتظار" : "Pending")}
         </span>`;
       box.appendChild(row);
     });
@@ -1529,17 +1623,16 @@
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.getElementById("langToggleBtn").textContent = I18N[lang].langBtn;
     document.getElementById("landingLangBtn").textContent = I18N[lang].langBtn;
-    document.getElementById("landingFlightInput").placeholder = lang === "ar" ? "مثال: SV123" : "e.g. SV123";
-    document.getElementById("navBtnText").textContent = lang === "ar" ? "فتح الخريطة ثلاثية الأبعاد" : "Open 3D Terminal Map";
-
+    document.getElementById("landingFlightInput").placeholder = lang === "ar" ? "رقم الرحلة (مثال: SV123)" : "Flight Number (e.g. SV123)";
+    document.getElementById("facSearch").placeholder = lang === "ar" ? "ابحث عن مقهى، مطعم، مصلى..." : "Search cafe, prayer, restaurant...";
     document.querySelectorAll("[data-i18n]").forEach(el => {
       const k = el.getAttribute("data-i18n");
       if (I18N[lang][k]) el.textContent = I18N[lang][k];
     });
-
     if (flightLoaded) {
-      document.getElementById("sheetTitle").textContent = (lang === "ar" ? "الطريق إلى البوابة " : "Route to Gate ") + currentFlight.gate;
+      document.getElementById("stepGateTxt").textContent = (lang === "ar" ? "الوصول إلى بوابة " : "Arrive at Gate ") + currentFlight.gate;
     }
+    updateThemeUI();
     if (selectedFacId) focusFacility(selectedFacId);
     selectRoute(activeRoute);
     renderFacilities();
@@ -1548,8 +1641,7 @@
 
   function showToast(msg) {
     const t = document.getElementById("toastMsg");
-    t.textContent = msg;
-    t.classList.add("show");
+    t.textContent = msg; t.classList.add("show");
     setTimeout(() => t.classList.remove("show"), 2600);
   }
 
@@ -1559,10 +1651,10 @@
     const m = String(Math.floor(countdownSec / 60)).padStart(2, "0");
     const s = String(countdownSec % 60).padStart(2, "0");
     document.getElementById("homeCountdown").textContent = `${m}:${s}`;
-    document.getElementById("navCountdown").textContent = `${m}:${s}`;
   }, 1000);
 
   window.addEventListener("resize", resizeMapCanvas);
+  updateThemeUI();
   requestAnimationFrame(renderMapFrame);
 </script>
 </body>

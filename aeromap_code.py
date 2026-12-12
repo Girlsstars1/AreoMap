@@ -1,29 +1,24 @@
-import json
-import threading
-import webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import urlparse, parse_qs
-
 # ==========================================
 # كود التطبيق الأساسي (منطق المشروع بلغة Python)
 # ==========================================
 
-# Flight Database
+# Flight Database - Prince Naif Airport (Al-Qassim)
 flights = {
     "SV123": {
         "airline": "Saudia",
-        "from": "Riyadh",
-        "to": "Jeddah",
-        "from_code": "RUH",
-        "to_code": "JED",
-        "terminal": "5",
-        "gate": "26",
+        "from": "Al-Qassim",
+        "to": "Riyadh",
+        "from_code": "ELQ",
+        "to_code": "RUH",
+        "airport": "Prince Naif Airport - Al-Qassim",
+        "terminal": "1",
+        "gate": "6",
         "boarding": "7:30 PM",
         "departure": "8:05 PM",
         "seat": "14A",
         "status": "On Time",
-        "duration": "1h 45m",
-        "countdown_sec": 1899  # 31:39 دقيقة للعرض التجريبي
+        "duration": "1h 05m",
+        "countdown_sec": 1899
     }
 }
 
